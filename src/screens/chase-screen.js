@@ -1,9 +1,9 @@
-import { getLevel } from "../data/levels.js";
+import { resolveLevelDef } from "../data/bonus-themes.js";
 import { getHero } from "../data/heroes.js";
 import { gameAudio } from "../audio.js";
 import { drawHeroSprite, drawMonsterSprite, drawStarIcon } from "../sprites.js";
 import { computeRaceState, computeMetrics, renderKeyboardSvg } from "../typing-engine.js";
-import { updateProfile, MAX_HEARTS } from "../storage.js";
+import { updateProfile, getOrHydrateMaze, MAX_HEARTS } from "../storage.js";
 import { launchFlyingStar, launchConfettiShower } from "../effects.js";
 
 function esc(s) {
@@ -20,7 +20,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
     ctx.goHome();
     return () => {};
   }
-  const level = getLevel(levelId);
+  const level = resolveLevelDef(levelId, profile.seed);
   const hero = getHero(profile.heroId);
   const tpl = monsterObj.template;
 
@@ -426,8 +426,9 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
           // Step player back to start of maze so they don't immediately collide again
           updateProfile(profile.id, (p) => {
             const lv = p.levels[level.id];
-            lv.playerTile = { ...lv.maze.start };
-            p.activeSession = { levelId: level.id, playerTile: { ...lv.maze.start } };
+            const startTile = getOrHydrateMaze(p, level.id).start;
+            lv.playerTile = { ...startTile };
+            p.activeSession = { levelId: level.id, playerTile: { ...startTile } };
           });
           ctx.refreshState();
           ctx.goMaze(level.id);

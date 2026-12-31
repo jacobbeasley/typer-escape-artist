@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { HEROES } from "../src/data/heroes.js";
 import { LEVELS } from "../src/data/levels.js";
+import { BONUS_THEMES } from "../src/data/bonus-themes.js";
 
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, "dist");
@@ -70,25 +71,53 @@ function build() {
   );
   fs.writeFileSync(path.join(DIST, "index.html"), html, "utf8");
 
-  // Stamp versioned Service Worker into dist/sw.js
+  // Build full offline PWA precache manifest (HTML, CSS, all JS modules, all sprites, tilesets & icons)
+  const jsFiles = walkFiles(path.join(DIST, "src")).map((f) => "./" + path.relative(DIST, f).replace(/\\/g, "/"));
+  const visualAssets = [
+    "./assets/sprites/npcs/dad.png",
+    "./assets/sprites/npcs/mom.png",
+    ...HEROES.flatMap((h) => [h.sprite, h.sheet].filter(Boolean)),
+    ...LEVELS.flatMap((l) => [l.tileset, l.boss?.sprite, ...l.monsters.map((m) => m.sprite)].filter(Boolean)),
+    ...BONUS_THEMES.map((t) => t.tileset).filter(Boolean)
+  ];
+  const precacheUrls = Array.from(
+    new Set([
+      "./",
+      "./index.html",
+      "./manifest.webmanifest",
+      `./favicon.svg?v=${version}`,
+      `./styles/main.css?v=${version}`,
+      `./src/main.js?v=${version}`,
+      "./assets/icons/icon-192.png",
+      "./assets/icons/icon-512.png",
+      ...jsFiles,
+      ...visualAssets.map((u) => `${u}?v=${version}`)
+    ])
+  );
+
+  // Stamp versioned Service Worker & precache list into dist/sw.js
   if (fs.existsSync(path.join(ROOT, "sw.js"))) {
-    const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").replace(/__SW_VERSION__/g, version);
+    const sw = fs
+      .readFileSync(path.join(ROOT, "sw.js"), "utf8")
+      .replace(/__SW_VERSION__/g, version)
+      .replace(/__PRECACHE_URLS__/g, JSON.stringify(precacheUrls));
     fs.writeFileSync(path.join(DIST, "sw.js"), sw, "utf8");
   }
 
   // Prevent GitHub Pages Jekyll interference
   fs.writeFileSync(path.join(DIST, ".nojekyll"), "", "utf8");
 
-  // Validate all referenced hero sprites, monster sprites, and BGM files exist in dist/
+  // Validate all referenced hero sprites, Dad/Mom, monster sprites, tilesets & BGM files exist in dist/
   const requiredAssets = [
     "./assets/music/menu.mp3",
     "./assets/music/chase.mp3",
     "./assets/music/boss.mp3",
     "./assets/music/victory.mp3",
-    ...HEROES.flatMap((h) => [h.sprite, h.sheet].filter(Boolean)),
+    "./assets/icons/icon-192.png",
+    "./assets/icons/icon-512.png",
+    ...visualAssets,
     ...LEVELS.map((l) => l.bgm),
-    ...LEVELS.map((l) => l.tileset).filter(Boolean),
-    ...LEVELS.flatMap((l) => [l.boss?.sprite, ...l.monsters.map((m) => m.sprite)].filter(Boolean))
+    ...BONUS_THEMES.map((t) => t.bgm)
   ];
   const missing = requiredAssets.filter((rel) => !fs.existsSync(path.join(DIST, rel.replace(/^\.\//, ""))));
   if (missing.length > 0) {
@@ -96,7 +125,9 @@ function build() {
     process.exit(1);
   }
 
-  console.log(`Built Typer Escape Artist -> dist/ (cache-bust version: ${version}, verified ${requiredAssets.length} assets)`);
+  console.log(
+    `Built Typer Escape Artist -> dist/ (cache-bust version: ${version}, verified ${requiredAssets.length} assets, precached ${precacheUrls.length} offline PWA files)`
+  );
 }
 
 build();

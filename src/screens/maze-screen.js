@@ -1,9 +1,10 @@
-import { getLevel, LEVELS } from "../data/levels.js";
+import { LEVELS } from "../data/levels.js";
+import { resolveLevelDef } from "../data/bonus-themes.js";
 import { getHero } from "../data/heroes.js";
 import { gameAudio } from "../audio.js";
 import { drawHeroSprite, drawMonsterSprite, drawMazeTile, drawStarIcon } from "../sprites.js";
 import { findPath, isWalkable } from "../maze-gen.js";
-import { updateProfile, MAX_HEARTS } from "../storage.js";
+import { updateProfile, ensureBonusLevel, getOrHydrateMaze, MAX_HEARTS } from "../storage.js";
 import { computeLevelStars, computeEncounterWpm } from "../typing-engine.js";
 import { launchConfettiShower } from "../effects.js";
 
@@ -21,10 +22,15 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     ctx.goHome();
     return () => {};
   }
-  const level = getLevel(levelId || profile.activeSession?.levelId || "nursery");
-  const levelState = profile.levels[level.id];
-  const maze = levelState.maze;
-  const hero = getHero(profile.heroId);
+  const level = resolveLevelDef(levelId || profile.activeSession?.levelId || "nursery", profile.seed);
+  if (level.isBonus && !profile.levels[level.id]) {
+    updateProfile(profile.id, (p) => ensureBonusLevel(p, level.number));
+    ctx.refreshState();
+  }
+  const activeProf = ctx.getActiveProfile();
+  const levelState = activeProf.levels[level.id];
+  const maze = getOrHydrateMaze(activeProf, level.id);
+  const hero = getHero(activeProf.heroId);
 
   gameAudio.playBgm(level.bgm);
 
@@ -400,19 +406,27 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     const totalM = maze.monsters.length;
     const bestAcc = levelState.bestAcc || 95;
     const bonusStars = computeLevelStars(clearedCount, totalM, bestAcc);
-    const nextLvl = LEVELS[level.index + 1] || null;
-    const isFinalWorld = !nextLvl;
+    const isLevel7Finale = level.id === "vampire";
+    const nextMainLvl = !level.isBonus ? LEVELS[level.index + 1] || null : null;
+    const nextBonusNum = level.isBonus ? level.number + 1 : null;
 
     let updatedProfile = null;
+    let nextBonusDef = null;
     updateProfile(profile.id, (p) => {
       const lv = p.levels[level.id];
       lv.completed = true;
       lv.levelStars = Math.max(lv.levelStars || 0, bonusStars);
-      if (nextLvl && p.levels[nextLvl.id]) {
-        p.levels[nextLvl.id].unlocked = true;
-        p.activeSession = { levelId: nextLvl.id, playerTile: { ...p.levels[nextLvl.id].maze.start } };
-      } else {
+      if (nextMainLvl && p.levels[nextMainLvl.id]) {
+        p.levels[nextMainLvl.id].unlocked = true;
+        p.activeSession = { levelId: nextMainLvl.id, playerTile: { ...p.levels[nextMainLvl.id].maze.start } };
+      } else if (isLevel7Finale) {
         p.questFinished = true;
+        p.bonusUnlocked = true;
+        ensureBonusLevel(p, 8);
+      } else if (nextBonusNum) {
+        const created = ensureBonusLevel(p, nextBonusNum);
+        nextBonusDef = created.def;
+        p.activeSession = { levelId: created.def.id, playerTile: { ...created.levelState.playerTile } };
       }
       // Reward a heart on level clear (up to MAX_HEARTS)
       p.hearts = Math.min(MAX_HEARTS, (p.hearts ?? MAX_HEARTS) + 1);
@@ -420,6 +434,13 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     });
     ctx.refreshState();
 
+    // Beating Level 7 launches the Grand Victory Celebration Cutscene with Dad & Mom!
+    if (isLevel7Finale) {
+      ctx.goCutscene(level);
+      return;
+    }
+
+    const nextTarget = nextMainLvl || nextBonusDef;
     const modalRoot = document.getElementById("modalRoot");
     modalRoot.innerHTML = `
       <div class="modal-backdrop">
@@ -437,14 +458,10 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
             ${clearedCount < totalM ? `<br/><em>Tip: Clear every monster in each maze to maximize Stars for the Hall of Fame!</em>` : `<br/><strong>PERFECT CLEAR! Every monster outrun!</strong>`}
           </p>
           <div class="modal-actions" style="justify-content:center;">
-            ${
-              isFinalWorld
-                ? `<button type="button" class="btn btn-gold" id="btnEnterHofWin" style="font-size:15px;">🏆 ENTER HALL OF FAME!</button>`
-                : `
-                  <button type="button" class="btn" id="btnGoMapAfter">🗺 World Map</button>
-                  <button type="button" class="btn btn-primary" id="btnGoNextWorld" style="font-size:14px;">▶ NEXT: LV.${nextLvl.number} ${esc(nextLvl.name.toUpperCase())}</button>
-                `
-            }
+            <button type="button" class="btn" id="btnGoMapAfter">🗺 World Map</button>
+            <button type="button" class="btn btn-primary" id="btnGoNextWorld" style="font-size:14px;">
+              ▶ NEXT: LV.${nextTarget.number} ${esc(nextTarget.name.toUpperCase())} (${nextTarget.bossWpm} WPM)
+            </button>
           </div>
         </div>
       </div>
@@ -459,22 +476,14 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
       }, i * 260);
     }
 
-    if (isFinalWorld) {
-      gameAudio.playBgm("./assets/music/victory.mp3");
-      modalRoot.querySelector("#btnEnterHofWin")?.addEventListener("click", () => {
-        modalRoot.innerHTML = "";
-        ctx.openHallOfFameEntryModal("victory", level);
-      });
-    } else {
-      modalRoot.querySelector("#btnGoMapAfter")?.addEventListener("click", () => {
-        modalRoot.innerHTML = "";
-        ctx.goWorldMap();
-      });
-      modalRoot.querySelector("#btnGoNextWorld")?.addEventListener("click", () => {
-        modalRoot.innerHTML = "";
-        ctx.goMaze(nextLvl.id);
-      });
-    }
+    modalRoot.querySelector("#btnGoMapAfter")?.addEventListener("click", () => {
+      modalRoot.innerHTML = "";
+      ctx.goWorldMap();
+    });
+    modalRoot.querySelector("#btnGoNextWorld")?.addEventListener("click", () => {
+      modalRoot.innerHTML = "";
+      ctx.goMaze(nextTarget.id);
+    });
   }
 
   function step(now) {
@@ -541,11 +550,7 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
         if (curKey !== lastSavedTile) {
           lastSavedTile = curKey;
           revealAround(Math.round(player.x), Math.round(player.y));
-          saveCounter++;
-          if (saveCounter >= 4) {
-            saveCounter = 0;
-            persistPosition();
-          }
+          persistPosition();
         }
       }
 

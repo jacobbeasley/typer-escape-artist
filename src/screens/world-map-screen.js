@@ -1,8 +1,9 @@
 import { LEVELS } from "../data/levels.js";
+import { resolveLevelDef } from "../data/bonus-themes.js";
 import { getHero } from "../data/heroes.js";
 import { gameAudio } from "../audio.js";
 import { assetUrl } from "../sprites.js";
-import { MAX_HEARTS } from "../storage.js";
+import { MAX_HEARTS, getOrHydrateMaze } from "../storage.js";
 
 function esc(s) {
   return String(s ?? "")
@@ -30,10 +31,16 @@ export function renderWorldMapScreen(rootEl, ctx) {
     const sfxLabel = state.settings.sfxMuted ? "🔇" : "🔊";
     const bgmLabel = state.settings.bgmEnabled ? "🎵ON" : "🎵OFF";
 
-    const selLvl = LEVELS.find((l) => l.id === selectedId) || LEVELS[0];
+    const bonusIds = Object.keys(prof.levels || {})
+      .filter((k) => k.startsWith("bonus_"))
+      .sort((a, b) => Number(a.split("_")[1]) - Number(b.split("_")[1]));
+    const allWorlds = [...LEVELS, ...bonusIds.map((id) => resolveLevelDef(id, prof.seed))];
+
+    const selLvl = allWorlds.find((l) => l.id === selectedId) || LEVELS[0];
     const selData = prof.levels[selLvl.id];
+    const selMaze = getOrHydrateMaze(prof, selLvl.id);
     const cleared = selData?.clearedMonsterIds?.length || 0;
-    const totalM = selData?.maze?.monsters?.length || selLvl.monsterCount;
+    const totalM = selMaze.monsters.length;
     const earnedTotal = (selData?.monsterStars || 0) + (selData?.levelStars || 0);
 
     rootEl.innerHTML = `
@@ -53,22 +60,25 @@ export function renderWorldMapScreen(rootEl, ctx) {
 
       <div class="pixel-panel" style="padding:14px;margin-bottom:12px;">
         <div class="section-head">
-          <h2>🗺 World Map — 7 Themed Escape Worlds</h2>
-          <button type="button" class="btn btn-sm" id="btnBankHof" title="Record current stars in Hall of Fame">🏆 Hall of Fame</button>
+          <h2>🗺 World Map — ${allWorlds.length > 7 ? `7 Main + ${allWorlds.length - 7} Bonus Worlds` : "7 Themed Escape Worlds"}</h2>
+          <div class="hud-group">
+            ${prof.bonusUnlocked ? `<button type="button" class="btn btn-gold btn-sm" id="btnReplayCutscene">🎬 Victory Cutscene</button>` : ""}
+            <button type="button" class="btn btn-sm" id="btnBankHof" title="Browse Hall of Fame">🏆 Hall of Fame</button>
+          </div>
         </div>
 
         <div class="world-grid">
-          ${LEVELS.map((lvl) => {
+          ${allWorlds.map((lvl) => {
             const ld = prof.levels[lvl.id];
             const unlocked = Boolean(ld?.unlocked);
             const isSel = lvl.id === selectedId;
             const c = ld?.clearedMonsterIds?.length || 0;
-            const t = ld?.maze?.monsters?.length || lvl.monsterCount;
+            const t = lvl.monsterCount;
             const lvStars = ld?.levelStars || 0;
             const starStr = unlocked ? "★".repeat(lvStars) + "☆".repeat(3 - lvStars) : "🔒 Locked";
             return `
               <div class="world-card${isSel ? " is-selected" : ""}${unlocked ? "" : " is-locked"}" data-level="${lvl.id}">
-                <span class="world-num" style="background:${lvl.palette.badgeBg};">LV.${lvl.number} · ${lvl.wpmRange}</span>
+                <span class="world-num" style="background:${lvl.palette.badgeBg};">${lvl.isBonus ? "🚀 " : ""}LV.${lvl.number} · ${lvl.wpmRange}</span>
                 <div class="world-name">${esc(lvl.name)}</div>
                 <div class="world-meta">${esc(lvl.focus)}</div>
                 <div class="world-meta" style="margin-top:6px;font-family:var(--font-mono);font-weight:800;">
@@ -115,6 +125,10 @@ export function renderWorldMapScreen(rootEl, ctx) {
     rootEl.querySelector("#btnBankHof")?.addEventListener("click", () => {
       gameAudio.playClick();
       ctx.openHallOfFameModal();
+    });
+    rootEl.querySelector("#btnReplayCutscene")?.addEventListener("click", () => {
+      gameAudio.playClick();
+      ctx.goCutscene(LEVELS[6]);
     });
     rootEl.querySelectorAll("[data-level]").forEach((card) => {
       card.addEventListener("click", () => {

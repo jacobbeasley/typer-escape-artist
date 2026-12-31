@@ -1,11 +1,15 @@
 import { HEROES, getHero } from "./data/heroes.js";
 import { LEVELS } from "./data/levels.js";
+import { BONUS_THEMES, resolveLevelDef } from "./data/bonus-themes.js";
 import {
   loadState,
   getActiveProfile,
+  selectProfile,
   updateSettings,
+  setResumeScene,
   addHallOfFameEntry,
-  resetProfileQuest
+  resetProfileQuest,
+  getOrHydrateMaze
 } from "./storage.js";
 import { gameAudio } from "./audio.js";
 import { preloadSprites, assetUrl } from "./sprites.js";
@@ -14,6 +18,7 @@ import { renderProfileScreen } from "./screens/profile-screen.js";
 import { renderWorldMapScreen } from "./screens/world-map-screen.js";
 import { renderMazeScreen } from "./screens/maze-screen.js";
 import { renderChaseScreen } from "./screens/chase-screen.js";
+import { renderCutsceneScreen, DAD_SPRITE, MOM_SPRITE } from "./screens/cutscene-screen.js";
 
 function esc(s) {
   return String(s ?? "")
@@ -34,11 +39,26 @@ initPwa();
 window.addEventListener("pointerdown", () => gameAudio.unlock(), { once: true, passive: true });
 window.addEventListener("keydown", () => gameAudio.unlock(), { once: true, passive: true });
 
-// Preload all Nano Banana hero sheets, portraits, monster sprites & level tilesets
+// Preload all Nano Banana hero sheets, portraits, Dad/Mom, monster sprites & level tilesets
 preloadSprites([
+  DAD_SPRITE,
+  MOM_SPRITE,
   ...HEROES.flatMap((h) => [h.sprite, h.sheet].filter(Boolean)),
-  ...LEVELS.flatMap((l) => [l.tileset, l.boss?.sprite, ...l.monsters.map((m) => m.sprite)].filter(Boolean))
+  ...LEVELS.flatMap((l) => [l.tileset, l.boss?.sprite, ...l.monsters.map((m) => m.sprite)].filter(Boolean)),
+  ...BONUS_THEMES.map((t) => t.tileset).filter(Boolean)
 ]);
+
+function showToast(msg) {
+  const el = document.createElement("div");
+  el.className = "resume-toast";
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.classList.add("is-visible"), 30);
+  setTimeout(() => {
+    el.classList.remove("is-visible");
+    setTimeout(() => el.remove(), 350);
+  }, 2400);
+}
 
 function mount(renderFn, ...args) {
   if (typeof currentCleanup === "function") {
@@ -161,7 +181,6 @@ function openHallOfFameEntryModal(outcome, level) {
       levelName: level.name,
       outcome
     });
-    // Reset profile quest with fresh procedural mazes so they can play again if they want
     resetProfileQuest(prof.id);
     ctx.refreshState();
     modalRoot.innerHTML = "";
@@ -179,14 +198,12 @@ const ctx = {
   refreshState: () => {
     state = loadState();
     gameAudio.applySettings(state.settings);
-initPwa();
     return state;
   },
   getActiveProfile: () => getActiveProfile(state),
   toggleSfx: () => {
     state = updateSettings({ sfxMuted: !state.settings.sfxMuted });
     gameAudio.applySettings(state.settings);
-initPwa();
     if (!state.settings.sfxMuted) gameAudio.playClick();
     return state;
   },
@@ -194,16 +211,98 @@ initPwa();
     const next = !state.settings.bgmEnabled;
     state = updateSettings({ bgmEnabled: next });
     gameAudio.applySettings(state.settings);
-initPwa();
     if (next && url) gameAudio.playBgm(url);
     return state;
   },
-  goHome: () => mount(renderProfileScreen),
-  goWorldMap: () => mount(renderWorldMapScreen),
-  goMaze: (levelId) => mount(renderMazeScreen, levelId),
-  goChase: (levelId, monsterObj, quip) => mount(renderChaseScreen, levelId, monsterObj, quip),
+  goHome: () => {
+    state = setResumeScene({ screen: "home" });
+    mount(renderProfileScreen);
+  },
+  goWorldMap: () => {
+    const prof = getActiveProfile(state);
+    if (!prof) return ctx.goHome();
+    state = setResumeScene({ screen: "map", profileId: prof.id });
+    mount(renderWorldMapScreen);
+  },
+  goMaze: (levelId) => {
+    const prof = getActiveProfile(state);
+    if (!prof) return ctx.goHome();
+    const lid = levelId || prof.activeSession?.levelId || "nursery";
+    state = setResumeScene({ screen: "maze", profileId: prof.id, levelId: lid });
+    mount(renderMazeScreen, lid);
+  },
+  goChase: (levelId, monsterObj, quip) => {
+    const prof = getActiveProfile(state);
+    if (!prof) return ctx.goHome();
+    state = setResumeScene({
+      screen: "chase",
+      profileId: prof.id,
+      levelId,
+      monsterUid: monsterObj.uid,
+      monsterWpm: monsterObj.wpm,
+      openingQuip: quip || ""
+    });
+    mount(renderChaseScreen, levelId, monsterObj, quip);
+  },
+  goCutscene: (completedLevel) => {
+    const prof = getActiveProfile(state);
+    if (!prof) return ctx.goHome();
+    state = setResumeScene({ screen: "cutscene", profileId: prof.id, levelId: completedLevel?.id || "vampire" });
+    mount(renderCutsceneScreen, completedLevel);
+  },
   openHallOfFameModal,
   openHallOfFameEntryModal
 };
 
-ctx.goHome();
+/**
+ * Crash-safe startup: automatically restores the exact saved scene (map, maze, chase, or cutscene)!
+ */
+function boot() {
+  const rs = state.resumeScene;
+  if (!rs || rs.screen === "home" || !rs.profileId) {
+    ctx.goHome();
+    return;
+  }
+  const prof = state.profiles.find((p) => p.id === rs.profileId);
+  if (!prof) {
+    ctx.goHome();
+    return;
+  }
+  state = selectProfile(prof.id);
+
+  if (rs.screen === "map") {
+    mount(renderWorldMapScreen);
+    showToast("✓ Restored World Map");
+    return;
+  }
+  if (rs.screen === "cutscene") {
+    const lvl = resolveLevelDef(rs.levelId || "vampire", prof.seed);
+    mount(renderCutsceneScreen, lvl);
+    showToast("✓ Restored Victory Celebration!");
+    return;
+  }
+  if (rs.screen === "maze" && rs.levelId) {
+    mount(renderMazeScreen, rs.levelId);
+    showToast("✓ Resumed your maze spot!");
+    return;
+  }
+  if (rs.screen === "chase" && rs.levelId && rs.monsterUid) {
+    const lvl = resolveLevelDef(rs.levelId, prof.seed);
+    const maze = getOrHydrateMaze(prof, rs.levelId);
+    const rawM = maze.monsters.find((m) => m.uid === rs.monsterUid);
+    if (rawM) {
+      const template = rawM.isBoss
+        ? lvl.boss
+        : lvl.monsters.find((t) => t.id === rawM.templateId) || lvl.monsters[0];
+      const monsterObj = { ...rawM, wpm: rs.monsterWpm || rawM.wpm, template };
+      mount(renderChaseScreen, rs.levelId, monsterObj, rs.openingQuip || template.quips[0]);
+      showToast("✓ Resumed your chase!");
+      return;
+    }
+    mount(renderMazeScreen, rs.levelId);
+    return;
+  }
+  ctx.goHome();
+}
+
+boot();

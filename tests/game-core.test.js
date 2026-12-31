@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { LEVELS } from "../src/data/levels.js";
+import { BONUS_THEMES, createBonusLevelDef, resolveLevelDef } from "../src/data/bonus-themes.js";
 import { HEROES, FEATURED_HEROES, EXTRA_HEROES } from "../src/data/heroes.js";
 import { generateLevelMaze, bfsDistances, findPath } from "../src/maze-gen.js";
 import { computeRaceState, computeMetrics, resolveTargetKey, computeLevelStars, computeEncounterWpm } from "../src/typing-engine.js";
@@ -10,6 +11,9 @@ import {
   loadState,
   updateProfile,
   resetProfileQuest,
+  setResumeScene,
+  ensureBonusLevel,
+  getOrHydrateMaze,
   addHallOfFameEntry,
   getHallOfFame,
   deleteProfile,
@@ -170,4 +174,47 @@ test("every creature across all 7 worlds has 10+ silly pre-chase quips and 4+ up
       );
     }
   }
+  for (const theme of BONUS_THEMES) {
+    const allCreatures = [...theme.monsters, theme.boss];
+    for (const c of allCreatures) {
+      assert.ok(Array.isArray(c.quips) && c.quips.length >= 10, `${c.name} in ${theme.themeId} has fewer than 10 quips`);
+      assert.ok(
+        Array.isArray(c.defeatQuips) && c.defeatQuips.length >= 4,
+        `${c.name} in ${theme.themeId} has fewer than 4 defeatQuips`
+      );
+    }
+  }
+});
+
+test("infinite procedural bonus worlds scale 50 -> 120 WPM and pass BFS reachability", () => {
+  const seed = 7331;
+  const lv8 = createBonusLevelDef(8, seed);
+  const lv9 = createBonusLevelDef(9, seed);
+  const lv15 = createBonusLevelDef(15, seed);
+  const lv20 = createBonusLevelDef(20, seed);
+  assert.equal(lv8.bossWpm, 50);
+  assert.equal(lv9.bossWpm, 60);
+  assert.equal(lv15.bossWpm, 120);
+  assert.equal(lv20.bossWpm, 120);
+  assert.equal(resolveLevelDef("bonus_10", seed).bossWpm, 70);
+
+  for (let n = 8; n <= 16; n++) {
+    const def = createBonusLevelDef(n, seed);
+    const maze = generateLevelMaze(def, seed);
+    const dist = bfsDistances(maze.grid, maze.w, maze.h, maze.start.x, maze.start.y);
+    assert.ok(dist[maze.exit.y * maze.w + maze.exit.x] > 0, `Exit unreachable in bonus_${n}`);
+  }
+});
+
+test("crash-safe resumeScene checkpoints and on-demand bonus maze hydration", () => {
+  const mem = createMemoryStorage();
+  const { profile } = createProfile("Rosie", "rosie", mem, 8888);
+  updateProfile(profile.id, (p) => ensureBonusLevel(p, 8), mem);
+  setResumeScene({ screen: "chase", profileId: profile.id, levelId: "bonus_8", monsterUid: "bonus_8_boss", monsterWpm: 50 }, mem);
+
+  const reloaded = loadState(mem);
+  assert.equal(reloaded.resumeScene.screen, "chase");
+  assert.equal(reloaded.resumeScene.levelId, "bonus_8");
+  const hydrated = getOrHydrateMaze(reloaded.profiles[0], "bonus_8");
+  assert.ok(Array.isArray(hydrated.grid) && hydrated.monsters.length >= 2);
 });

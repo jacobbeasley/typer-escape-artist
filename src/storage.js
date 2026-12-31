@@ -1,4 +1,5 @@
 import { LEVELS } from "./data/levels.js";
+import { createBonusLevelDef, resolveLevelDef } from "./data/bonus-themes.js";
 import { generateLevelMaze } from "./maze-gen.js";
 
 export const STORAGE_KEY = "tea_game_state_v1";
@@ -14,6 +15,7 @@ export function defaultState() {
   return {
     version: 1,
     activeProfileId: null,
+    resumeScene: { screen: "home" },
     settings: {
       sfxMuted: false,
       bgmEnabled: false,
@@ -36,6 +38,7 @@ export function loadState(customStorage) {
     return {
       ...base,
       ...parsed,
+      resumeScene: parsed.resumeScene || { screen: "home" },
       settings: { ...base.settings, ...(parsed.settings || {}) },
       profiles: Array.isArray(parsed.profiles) ? parsed.profiles : [],
       hallOfFame: Array.isArray(parsed.hallOfFame) ? parsed.hallOfFame : []
@@ -53,6 +56,13 @@ export function saveState(state, customStorage) {
   } catch (err) {
     console.warn("Unable to save to localStorage:", err);
   }
+  return state;
+}
+
+export function setResumeScene(scene, customStorage) {
+  const state = loadState(customStorage);
+  state.resumeScene = scene || { screen: "home" };
+  saveState(state, customStorage);
   return state;
 }
 
@@ -76,16 +86,57 @@ export function buildAllProfileMazes(seed) {
   return levels;
 }
 
+/**
+ * Ensures a procedural Bonus Level (Lv.8+) exists on the profile without storing
+ * giant grids permanently (mazes hydrate deterministically from profile.seed).
+ */
+export function ensureBonusLevel(profile, levelNumber) {
+  const num = Math.max(8, Number(levelNumber) || 8);
+  const def = createBonusLevelDef(num, profile.seed);
+  if (!profile.levels) profile.levels = {};
+  if (!profile.levels[def.id]) {
+    const maze = generateLevelMaze(def, profile.seed);
+    profile.levels[def.id] = {
+      unlocked: true,
+      completed: false,
+      isBonus: true,
+      number: num,
+      levelStars: 0,
+      monsterStars: 0,
+      bestWpm: 0,
+      bestAcc: 0,
+      clearedMonsterIds: [],
+      exploredTiles: [`${maze.start.x},${maze.start.y}`],
+      playerTile: { ...maze.start }
+    };
+  } else {
+    profile.levels[def.id].unlocked = true;
+  }
+  return { def, levelState: profile.levels[def.id] };
+}
+
+/**
+ * Hydrates the maze grid deterministically on demand (keeps localStorage tiny for infinite worlds!).
+ */
+export function getOrHydrateMaze(profile, levelId) {
+  const def = resolveLevelDef(levelId, profile.seed);
+  const lv = profile.levels?.[def.id];
+  if (lv && lv.maze && Array.isArray(lv.maze.grid)) return lv.maze;
+  return generateLevelMaze(def, profile.seed);
+}
+
 export function recomputeProfileTotals(profile) {
   let totalStars = 0;
   let bestWpm = Number(profile.bestWpm || 0);
   let highestLevel = 1;
-  LEVELS.forEach((lvl, idx) => {
-    const lv = profile.levels?.[lvl.id];
+  Object.entries(profile.levels || {}).forEach(([id, lv]) => {
     if (!lv) return;
     totalStars += Number(lv.monsterStars || 0) + Number(lv.levelStars || 0);
     if (Number(lv.bestWpm || 0) > bestWpm) bestWpm = Number(lv.bestWpm || 0);
-    if (lv.unlocked) highestLevel = Math.max(highestLevel, idx + 1);
+    if (lv.unlocked) {
+      const def = resolveLevelDef(id, profile.seed);
+      highestLevel = Math.max(highestLevel, def.number || 1);
+    }
   });
   profile.totalStars = totalStars;
   profile.bestWpm = Math.round(bestWpm * 10) / 10;
@@ -111,6 +162,7 @@ export function createProfile(name, heroId, customStorage, explicitSeed = null) 
     bestWpm: 0,
     highestLevel: 1,
     questFinished: false,
+    bonusUnlocked: false,
     activeSession: {
       levelId: LEVELS[0].id,
       playerTile: { ...firstMaze.start }
@@ -144,6 +196,9 @@ export function deleteProfile(profileId, customStorage) {
   if (state.activeProfileId === profileId) {
     state.activeProfileId = state.profiles[0]?.id || null;
   }
+  if (state.resumeScene?.profileId === profileId) {
+    state.resumeScene = { screen: "home" };
+  }
   saveState(state, customStorage);
   return state;
 }
@@ -174,6 +229,7 @@ export function resetProfileQuest(profileId, customStorage, explicitSeed = null)
       profile.seed = seed;
       profile.hearts = MAX_HEARTS;
       profile.questFinished = false;
+      profile.bonusUnlocked = false;
       profile.levels = buildAllProfileMazes(seed);
       const firstMaze = profile.levels[LEVELS[0].id].maze;
       profile.activeSession = {
