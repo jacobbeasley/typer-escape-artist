@@ -222,3 +222,12 @@ test("crash-safe resumeScene checkpoints and on-demand bonus maze hydration", ()
   const hydrated = getOrHydrateMaze(reloaded.profiles[0], "bonus_8");
   assert.ok(Array.isArray(hydrated.grid) && hydrated.monsters.length >= 2);
 });
+
+test("same-origin PWA isolation: unique manifest.id and prefix-scoped SW cache cleanup", async () => {
+  const fs = await import("node:fs");
+  const manifest = JSON.parse(fs.readFileSync("manifest.webmanifest", "utf8"));
+  assert.equal(manifest.id, "/typer-escape-artist/");
+  const sw = fs.readFileSync("sw.js", "utf8");
+  assert.ok(sw.includes('CACHE_PREFIX = "tea-pwa-"'), "sw.js must scope cleanup to tea-pwa-");
+  assert.ok(sw.includes("k.startsWith(CACHE_PREFIX)"), "sw.js must not wipe sibling game caches");
+});
