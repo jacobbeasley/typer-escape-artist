@@ -95,7 +95,7 @@ export function renderCutsceneScreen(rootEl, ctx, completedLevel) {
 
   // Animated rolling Star Counter!
   function startStarRoll() {
-    if (starTimer) return;
+    if (starTimer || starCounted >= targetStars) return;
     if (targetStars <= 0) {
       tallyEl.textContent = "★ 0";
       return;
@@ -238,10 +238,16 @@ export function renderCutsceneScreen(rootEl, ctx, completedLevel) {
     rafId = requestAnimationFrame(drawCutscene);
   }
 
-  rootEl.querySelector("#btnSkipCutscene")?.addEventListener("click", () => {
+  const skipBtn = rootEl.querySelector("#btnSkipCutscene");
+  skipBtn?.addEventListener("click", () => {
+    if (skipped && starCounted >= targetStars) return;
     gameAudio.playClick();
     skipped = true;
-    startStarRoll();
+    if (starTimer) { clearInterval(starTimer); starTimer = null; }
+    starCounted = targetStars;
+    tallyEl.textContent = `★ ${targetStars}`;
+    skipBtn.disabled = true;
+    skipBtn.hidden = true;
   });
 
   const saveHof = () => {
