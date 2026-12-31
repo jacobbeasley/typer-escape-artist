@@ -7,7 +7,7 @@ import { LEVELS } from "../src/data/levels.js";
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, "dist");
 const COPY_DIRS = ["styles", "src", "assets"];
-const COPY_FILES = ["favicon.svg", "LICENSE"];
+const COPY_FILES = ["favicon.svg", "LICENSE", "manifest.webmanifest"];
 
 function walkFiles(dir) {
   const out = [];
@@ -69,6 +69,12 @@ function build() {
     `  <script>window.__ASSET_VERSION__ = "${version}";</script>\n</head>`
   );
   fs.writeFileSync(path.join(DIST, "index.html"), html, "utf8");
+
+  // Stamp versioned Service Worker into dist/sw.js
+  if (fs.existsSync(path.join(ROOT, "sw.js"))) {
+    const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").replace(/__SW_VERSION__/g, version);
+    fs.writeFileSync(path.join(DIST, "sw.js"), sw, "utf8");
+  }
 
   // Prevent GitHub Pages Jekyll interference
   fs.writeFileSync(path.join(DIST, ".nojekyll"), "", "utf8");

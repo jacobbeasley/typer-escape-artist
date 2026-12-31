@@ -1,0 +1,25 @@
+{
+  "name": "Typer Escape Artist",
+  "short_name": "Typer Escape",
+  "description": "8-bit cutesy RPG maze exploration & typing-chase game. Outrun silly monsters across 7 worlds!",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef5f9",
+  "theme_color": "#1b2a4a",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

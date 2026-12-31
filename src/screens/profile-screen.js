@@ -3,6 +3,12 @@ import { getLevel } from "../data/levels.js";
 import { gameAudio } from "../audio.js";
 import { drawHeroSprite, drawMonsterSprite, assetUrl } from "../sprites.js";
 import { createProfile, deleteProfile, selectProfile, MAX_HEARTS } from "../storage.js";
+import {
+  canShowMobileInstallButton,
+  hasNativeInstallPrompt,
+  triggerPwaInstall,
+  onPwaStateChange
+} from "../pwa.js";
 
 function esc(s) {
   return String(s ?? "")
@@ -205,6 +211,13 @@ export function renderProfileScreen(rootEl, ctx) {
             <h1 class="game-logo">★ TYPER ESCAPE ARTIST ★</h1>
             <p class="game-tagline">Explore 7 themed 8-bit mazes, outrun silly monsters, and collect Stars for the Hall of Fame!</p>
             <canvas id="titleBannerCanvas" class="banner-canvas" width="520" height="76"></canvas>
+            ${
+              canShowMobileInstallButton()
+                ? `<div style="margin-top:10px;display:flex;justify-content:center;">
+                     <button type="button" class="btn btn-gold btn-sm" id="btnInstallPwa">📲 Install App</button>
+                   </div>`
+                : ""
+            }
           </div>
 
           <div class="pixel-panel" style="padding:14px;">
@@ -242,6 +255,15 @@ export function renderProfileScreen(rootEl, ctx) {
     rootEl.querySelector("#btnBrowseHof")?.addEventListener("click", () => {
       gameAudio.playClick();
       ctx.openHallOfFameModal();
+    });
+    rootEl.querySelector("#btnInstallPwa")?.addEventListener("click", async () => {
+      gameAudio.playClick();
+      if (hasNativeInstallPrompt()) {
+        await triggerPwaInstall();
+        render();
+      } else {
+        openIosInstallGuideModal();
+      }
     });
     rootEl.querySelector("#btnShowCreate")?.addEventListener("click", () => {
       gameAudio.playClick();
@@ -313,6 +335,33 @@ export function renderProfileScreen(rootEl, ctx) {
           if (targetProf) openDeleteConfirmModal(targetProf);
         }
       });
+    });
+  }
+
+  function openIosInstallGuideModal() {
+    const modalRoot = document.getElementById("modalRoot");
+    if (!modalRoot) return;
+    modalRoot.innerHTML = `
+      <div class="modal-backdrop" id="iosInstallBackdrop">
+        <div class="modal-card" style="max-width:420px;text-align:center;">
+          <h2 style="font-family:var(--font-mono);margin:0 0 8px;">📲 INSTALL AS APP</h2>
+          <p style="font-size:13.5px;color:var(--ink-muted);line-height:1.5;margin:0 0 12px;">
+            1. Tap the <strong>Share</strong> button in Safari's toolbar.<br/>
+            2. Scroll down and tap <strong>Add to Home Screen</strong>.<br/>
+            3. Tap <strong>Add</strong> to play full-screen like an app!
+          </p>
+          <div class="modal-actions" style="justify-content:center;">
+            <button type="button" class="btn btn-primary" id="btnCloseIosGuide">Got it!</button>
+          </div>
+        </div>
+      </div>
+    `;
+    modalRoot.querySelector("#btnCloseIosGuide")?.addEventListener("click", () => {
+      gameAudio.playClick();
+      modalRoot.innerHTML = "";
+    });
+    modalRoot.querySelector("#iosInstallBackdrop")?.addEventListener("click", (e) => {
+      if (e.target.id === "iosInstallBackdrop") modalRoot.innerHTML = "";
     });
   }
 
@@ -419,10 +468,13 @@ export function renderProfileScreen(rootEl, ctx) {
     });
   }
 
+  const unsubscribePwa = onPwaStateChange(() => render());
+
   render();
   rafId = requestAnimationFrame(drawAnimatedCanvases);
 
   return () => {
+    unsubscribePwa();
     if (rafId) cancelAnimationFrame(rafId);
   };
 }

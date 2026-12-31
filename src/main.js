@@ -9,6 +9,7 @@ import {
 } from "./storage.js";
 import { gameAudio } from "./audio.js";
 import { preloadSprites, assetUrl } from "./sprites.js";
+import { initPwa } from "./pwa.js";
 import { renderProfileScreen } from "./screens/profile-screen.js";
 import { renderWorldMapScreen } from "./screens/world-map-screen.js";
 import { renderMazeScreen } from "./screens/maze-screen.js";
@@ -29,6 +30,7 @@ let state = loadState();
 let currentCleanup = null;
 
 gameAudio.applySettings(state.settings);
+initPwa();
 window.addEventListener("pointerdown", () => gameAudio.unlock(), { once: true, passive: true });
 window.addEventListener("keydown", () => gameAudio.unlock(), { once: true, passive: true });
 
@@ -177,12 +179,14 @@ const ctx = {
   refreshState: () => {
     state = loadState();
     gameAudio.applySettings(state.settings);
+initPwa();
     return state;
   },
   getActiveProfile: () => getActiveProfile(state),
   toggleSfx: () => {
     state = updateSettings({ sfxMuted: !state.settings.sfxMuted });
     gameAudio.applySettings(state.settings);
+initPwa();
     if (!state.settings.sfxMuted) gameAudio.playClick();
     return state;
   },
@@ -190,6 +194,7 @@ const ctx = {
     const next = !state.settings.bgmEnabled;
     state = updateSettings({ bgmEnabled: next });
     gameAudio.applySettings(state.settings);
+initPwa();
     if (next && url) gameAudio.playBgm(url);
     return state;
   },
