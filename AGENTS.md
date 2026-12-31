@@ -34,6 +34,11 @@ Requires Node.js 20+ (no `npm install` needed):
   - Follow each level's key progression (Lv.1 strictly home row `asdfghjkl; `, Lv.2 strictly home + top row `asdfghjklqwertyuiop `, Lv.3 lowercase `a–z`, Lv.4 capitals & punctuation, Lv.5 numbers & symbols).
   - `chase-screen.js` uses a per-level shuffled bag (`pickNextPrompt`) to avoid back-to-back repeats.
 - **Keyboard Flow**: Primary actions on in-between modals (monster dialogue, chase victory, level escaped) should be auto-focused and advanceable with `Enter` (with a short open-guard timer to prevent accidental dismissal from held keys).
+- **TTS Read-Aloud (`src/tts.js`)**: Enabled by default (`voiceEnabled: true`) with a `🗣️ Voice:ON/OFF` toggle on every screen alongside SFX & BGM. Reads monster encounter quips and victory/caught lines aloud; supports `{ force: true }` for explicit manual read-aloud triggers.
+- **Family Quest Arcade Integration**:
+  - `src/storage.js` appends timestamped star gains to `profile.starHistory` and the shared append-only `fqa_star_ledger_v1` key for the [Family Quest Arcade](https://jacobbeasley.github.io/family-quest-arcade/) Star Trophy Room.
+  - `src/pwa.js` (`canShowArcadeReturnButton()`) shows the `🕹️ All Apps` link (`/family-quest-arcade/`) next to `📲 Install App` in normal browsers and when launched from the installed Family Quest Arcade PWA, while hiding it in standalone single-game PWA installs.
+- **Open-Source Attribution**: Maintain `LICENSE` (Apache-2.0, Copyright 2026 Jacob Beasley), `NOTICE` (Section 4(d)), and the `🐙 GitHub Repo` footer link on the profile screen.
 
 ## Testing
 `tests/game-core.test.js` validates hero roster, BFS maze reachability across seeds, chase math & WPM scaling, storage/Hall of Fame/resume checkpoints, monster quip counts, bonus world scaling, PWA isolation, optional dragon placement/WPM/rewards, and prompt uniqueness/ASCII/key-set compliance. Update or add tests whenever changing game logic, data, or invariants.
