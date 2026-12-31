@@ -28,6 +28,7 @@ export function renderWorldMapScreen(rootEl, ctx) {
     if (!prof) return ctx.goHome();
     const hero = getHero(prof.heroId);
     const heartsStr = "❤️".repeat(Math.max(0, prof.hearts ?? MAX_HEARTS)) || "💔";
+    const voiceLabel = state.settings.voiceEnabled !== false ? "🗣️ON" : "🗣️OFF";
     const sfxLabel = state.settings.sfxMuted ? "🔇" : "🔊";
     const bgmLabel = state.settings.bgmEnabled ? "🎵ON" : "🎵OFF";
 
@@ -56,6 +57,7 @@ export function renderWorldMapScreen(rootEl, ctx) {
         <div class="hud-group">
           <span class="hud-pill hud-hearts-pill" title="Hearts">${heartsStr}</span>
           <span class="hud-pill hud-star-pill" id="hudStarCounter">★ ${prof.totalStars}</span>
+          <button type="button" class="btn btn-icon" id="btnMapVoice" title="Toggle Voice Read-Aloud">${voiceLabel}</button>
           <button type="button" class="btn btn-icon" id="btnMapSfx">${sfxLabel}</button>
           <button type="button" class="btn btn-icon" id="btnMapBgm">${bgmLabel}</button>
         </div>
@@ -117,6 +119,10 @@ export function renderWorldMapScreen(rootEl, ctx) {
     rootEl.querySelector("#btnBackProfiles")?.addEventListener("click", () => {
       gameAudio.playBack();
       ctx.goHome();
+    });
+    rootEl.querySelector("#btnMapVoice")?.addEventListener("click", () => {
+      ctx.toggleVoice();
+      render();
     });
     rootEl.querySelector("#btnMapSfx")?.addEventListener("click", () => {
       ctx.toggleSfx();

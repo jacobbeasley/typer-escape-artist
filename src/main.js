@@ -12,6 +12,7 @@ import {
   getOrHydrateMaze
 } from "./storage.js";
 import { gameAudio } from "./audio.js";
+import { gameTts } from "./tts.js";
 import { preloadSprites, assetUrl } from "./sprites.js";
 import { initPwa } from "./pwa.js";
 import { renderProfileScreen } from "./screens/profile-screen.js";
@@ -35,6 +36,7 @@ let state = loadState();
 let currentCleanup = null;
 
 gameAudio.applySettings(state.settings);
+gameTts.setEnabled(state.settings.voiceEnabled !== false);
 initPwa();
 window.addEventListener("pointerdown", () => gameAudio.unlock(), { once: true, passive: true });
 window.addEventListener("keydown", () => gameAudio.unlock(), { once: true, passive: true });
@@ -61,6 +63,7 @@ function showToast(msg) {
 }
 
 function mount(renderFn, ...args) {
+  gameTts.stop();
   if (typeof currentCleanup === "function") {
     currentCleanup();
     currentCleanup = null;
@@ -198,9 +201,17 @@ const ctx = {
   refreshState: () => {
     state = loadState();
     gameAudio.applySettings(state.settings);
+    gameTts.setEnabled(state.settings.voiceEnabled !== false);
     return state;
   },
   getActiveProfile: () => getActiveProfile(state),
+  toggleVoice: () => {
+    const next = state.settings.voiceEnabled === false;
+    state = updateSettings({ voiceEnabled: next });
+    gameTts.setEnabled(next);
+    if (next) gameAudio.playClick();
+    return state;
+  },
   toggleSfx: () => {
     state = updateSettings({ sfxMuted: !state.settings.sfxMuted });
     gameAudio.applySettings(state.settings);

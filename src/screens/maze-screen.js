@@ -2,6 +2,7 @@ import { LEVELS, OPTIONAL_DRAGON_BOSS } from "../data/levels.js";
 import { resolveLevelDef } from "../data/bonus-themes.js";
 import { getHero } from "../data/heroes.js";
 import { gameAudio } from "../audio.js";
+import { gameTts } from "../tts.js";
 import { drawHeroSprite, drawMonsterSprite, drawMazeTile, drawStarIcon } from "../sprites.js";
 import { findPath, isWalkable } from "../maze-gen.js";
 import { updateProfile, ensureBonusLevel, getOrHydrateMaze, MAX_HEARTS } from "../storage.js";
@@ -125,6 +126,7 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     const totalM = requiredMonsters.length;
     const dragonMonster = maze.monsters.find((m) => m.isOptionalBoss);
     const dragonCleared = Boolean(dragonMonster && clearedSet.has(dragonMonster.uid));
+    const voiceLabel = state.settings.voiceEnabled !== false ? "🗣️ON" : "🗣️OFF";
     const sfxLabel = state.settings.sfxMuted ? "🔇" : "🔊";
     const bgmLabel = state.settings.bgmEnabled ? "🎵ON" : "🎵OFF";
     const isTouch = typeof window !== "undefined" && (window.innerWidth <= 840 || "ontouchstart" in window);
@@ -142,6 +144,7 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
           ${dragonMonster ? `<span class="hud-pill" title="${dragonCleared ? "Optional Bonus Dragon Defeated!" : "Optional Bonus Dragon (+2 ★) hiding off the main path"}">🐉 ${dragonCleared ? "✓" : "+2★"}</span>` : ""}
           <span class="hud-pill hud-hearts-pill" title="Hearts">${heartsStr}</span>
           <span class="hud-pill hud-star-pill" id="hudStarCounter">★ ${prof.totalStars}</span>
+          <button type="button" class="btn btn-icon" id="btnMazeVoice" title="Toggle Voice Read-Aloud">${voiceLabel}</button>
           <button type="button" class="btn btn-icon" id="btnMazeSfx">${sfxLabel}</button>
           <button type="button" class="btn btn-icon" id="btnMazeBgm">${bgmLabel}</button>
         </div>
@@ -204,6 +207,10 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     persistPosition();
     gameAudio.playClick();
     ctx.goWorldMap();
+  });
+  rootEl.querySelector("#btnMazeVoice")?.addEventListener("click", (e) => {
+    const st = ctx.toggleVoice();
+    e.currentTarget.textContent = st.settings.voiceEnabled !== false ? "🗣️ON" : "🗣️OFF";
   });
   rootEl.querySelector("#btnMazeSfx")?.addEventListener("click", (e) => {
     const st = ctx.toggleSfx();
@@ -380,8 +387,10 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
       pCtx.clearRect(0, 0, 88, 88);
       drawMonsterSprite(pCtx, tpl, 44, 78, 66, { time: ts / 1000, chasing: true });
       portraitRaf = requestAnimationFrame(animatePortrait);
+    gameTts.speak(`${encounterMonster.name} says: ${quip}`);
     };
     portraitRaf = requestAnimationFrame(animatePortrait);
+    gameTts.speak(`${encounterMonster.name} says: ${quip}`);
 
     const typeTimer = setInterval(() => {
       revealed += 2;
@@ -394,6 +403,7 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     }, 32);
 
     const launchChase = () => {
+      gameTts.stop();
       clearInterval(typeTimer);
       if (portraitRaf) cancelAnimationFrame(portraitRaf);
       window.removeEventListener("keydown", onDlgKey);

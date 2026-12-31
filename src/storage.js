@@ -19,6 +19,7 @@ export function defaultState() {
     settings: {
       sfxMuted: false,
       bgmEnabled: false,
+      voiceEnabled: true,
       showKeyboard: true,
       showDpad: "auto"
     },

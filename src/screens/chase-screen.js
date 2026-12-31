@@ -1,6 +1,7 @@
 import { resolveLevelDef } from "../data/bonus-themes.js";
 import { getHero } from "../data/heroes.js";
 import { gameAudio } from "../audio.js";
+import { gameTts } from "../tts.js";
 import { drawHeroSprite, drawMonsterSprite, drawStarIcon } from "../sprites.js";
 import { computeRaceState, computeMetrics, renderKeyboardSvg } from "../typing-engine.js";
 import { updateProfile, getOrHydrateMaze, MAX_HEARTS } from "../storage.js";
@@ -66,6 +67,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
     const state = ctx.getState();
     const prof = ctx.getActiveProfile();
     const heartsStr = "❤️".repeat(Math.max(0, prof.hearts ?? MAX_HEARTS)) || "💔";
+    const voiceLabel = state.settings.voiceEnabled !== false ? "🗣️ON" : "🗣️OFF";
     const sfxLabel = state.settings.sfxMuted ? "🔇" : "🔊";
     const bgmLabel = state.settings.bgmEnabled ? "🎵ON" : "🎵OFF";
 
@@ -79,6 +81,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
           <span class="hud-pill hud-hearts-pill" id="hudHearts">${heartsStr}</span>
           <span class="hud-pill hud-star-pill" id="hudStarCounter">★ ${prof.totalStars}</span>
           <button type="button" class="btn btn-icon" id="btnToggleKb" title="Toggle Keyboard Guide">⌨ KB</button>
+          <button type="button" class="btn btn-icon" id="btnChaseVoice" title="Toggle Voice Read-Aloud">${voiceLabel}</button>
           <button type="button" class="btn btn-icon" id="btnChaseSfx">${sfxLabel}</button>
           <button type="button" class="btn btn-icon" id="btnChaseBgm">${bgmLabel}</button>
         </div>
@@ -357,6 +360,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
       }
 
       const defeatQuip = tpl.defeatQuips[Math.floor(Math.random() * tpl.defeatQuips.length)];
+      gameTts.speak(`You escaped! ${defeatQuip}`);
       modalRoot.innerHTML = `
         <div class="modal-backdrop">
           <div class="modal-card" style="text-align:center;">
@@ -396,6 +400,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
     } else {
       // CAUGHT! Lose 1 Heart
       gameAudio.playCaught();
+      gameTts.speak(`${monsterObj.name} caught you!`);
       let remainingHearts = 0;
       updateProfile(profile.id, (p) => {
         p.hearts = Math.max(0, (p.hearts ?? MAX_HEARTS) - 1);
@@ -545,6 +550,10 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
     kbWrap.hidden = !showKb;
     kbWrap.classList.remove("auto-hide-mobile");
     if (showKb) renderPrompt();
+  });
+  rootEl.querySelector("#btnChaseVoice")?.addEventListener("click", (e) => {
+    const st = ctx.toggleVoice();
+    e.currentTarget.textContent = st.settings.voiceEnabled !== false ? "🗣️ON" : "🗣️OFF";
   });
   rootEl.querySelector("#btnChaseSfx")?.addEventListener("click", (e) => {
     const st = ctx.toggleSfx();

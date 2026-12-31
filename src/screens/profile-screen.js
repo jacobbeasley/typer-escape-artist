@@ -102,6 +102,7 @@ export function renderProfileScreen(rootEl, ctx) {
 
   function render() {
     state = ctx.getState();
+    const voiceLabel = state.settings.voiceEnabled !== false ? "🗣️ Voice:ON" : "🗣️ Voice:OFF";
     const sfxLabel = state.settings.sfxMuted ? "🔇 SFX" : "🔊 SFX";
     const bgmLabel = state.settings.bgmEnabled ? "🎵 BGM:ON" : "🎵 BGM:OFF";
     const activeHero = getHero(selectedHeroId);
@@ -201,6 +202,7 @@ export function renderProfileScreen(rootEl, ctx) {
           <span class="hud-title">★ TYPER ESCAPE ARTIST</span>
         </div>
         <div class="hud-group">
+          <button type="button" class="btn btn-icon" id="btnToggleVoice">${voiceLabel}</button>
           <button type="button" class="btn btn-icon" id="btnToggleSfx">${sfxLabel}</button>
           <button type="button" class="btn btn-icon" id="btnToggleBgm">${bgmLabel}</button>
         </div>
@@ -246,6 +248,10 @@ export function renderProfileScreen(rootEl, ctx) {
   }
 
   function bindEvents() {
+    rootEl.querySelector("#btnToggleVoice")?.addEventListener("click", () => {
+      ctx.toggleVoice();
+      render();
+    });
     rootEl.querySelector("#btnToggleSfx")?.addEventListener("click", () => {
       ctx.toggleSfx();
       render();
