@@ -1,0 +1,114 @@
+export const HEROES = [
+  {
+    id: "erica",
+    name: "Erica",
+    subtitle: "Curly Ponytail Sprinter",
+    description: "Little girl with curly, messy brown hair in a ponytail and a navy tunic. Fast feet, faster fingers!",
+    sprite: "./assets/sprites/heroes/erica.png",
+    featured: true,
+    accent: "#285094",
+    hair: "#6b3f23",
+    outfit: "#243b6b",
+    skin: "#f7cfb0",
+    shoe: "#d93b48"
+  },
+  {
+    id: "shelby",
+    name: "Shelby",
+    subtitle: "Denim Whirlwind",
+    description: "Little girl with messy long blonde hair and a tattered jean dress. Ready for adventure!",
+    sprite: "./assets/sprites/heroes/shelby.png",
+    featured: true,
+    accent: "#4a82b5",
+    hair: "#f2cf66",
+    outfit: "#4e7db0",
+    skin: "#f8d4b8",
+    shoe: "#7c4b2b"
+  },
+  {
+    id: "rosie",
+    name: "Rosie",
+    subtitle: "Orange Leotard Dancer",
+    description: "Little girl with a blonde bob and bright orange dance leotard. Twirling past every typo!",
+    sprite: "./assets/sprites/heroes/rosie.png",
+    featured: true,
+    accent: "#f97316",
+    hair: "#f5d76e",
+    outfit: "#fb923c",
+    skin: "#f9d6bc",
+    shoe: "#ea580c"
+  },
+  {
+    id: "william",
+    name: "William",
+    subtitle: "Buzz-Cut Dasher",
+    description: "Little boy with a short brown buzz cut and green tee. No maze can slow him down!",
+    sprite: "./assets/sprites/heroes/william.png",
+    featured: true,
+    accent: "#2e9d5b",
+    hair: "#5a3822",
+    outfit: "#33a85c",
+    skin: "#f5cba7",
+    shoe: "#2d6cdf"
+  },
+  {
+    id: "june",
+    name: "June",
+    subtitle: "Pink-Glasses Ace",
+    description: "Little girl with cute pink glasses, a blonde bun, and blue jeans. Sharp eyes, speedy keys!",
+    sprite: "./assets/sprites/heroes/june.png",
+    featured: false,
+    accent: "#ec4899",
+    hair: "#f2cf66",
+    outfit: "#3b82f6",
+    skin: "#f8d4b8",
+    shoe: "#ec4899"
+  },
+  {
+    id: "yuna",
+    name: "Yuna",
+    subtitle: "Sunny Braids",
+    description: "Little toddler with brown braided hair and a bright yellow dress. Small steps, giant speed!",
+    sprite: "./assets/sprites/heroes/yuna.png",
+    featured: false,
+    accent: "#eab308",
+    hair: "#5c3a21",
+    outfit: "#facc15",
+    skin: "#f7d1b2",
+    shoe: "#ca8a04"
+  },
+  {
+    id: "thea",
+    name: "Thea",
+    subtitle: "Red Dress Princess",
+    description: "Little girl with medium-length black hair and a red princess dress. Royal typing champion!",
+    sprite: "./assets/sprites/heroes/thea.png",
+    featured: false,
+    accent: "#dc2626",
+    hair: "#1f2937",
+    outfit: "#ef4444",
+    skin: "#f8d4b8",
+    shoe: "#b91c1c"
+  },
+  {
+    id: "adelaide",
+    name: "Adelaide",
+    subtitle: "Ice Cream Sprinter",
+    description: "Chubby little toddler with short black hair, an ice-cream cone T-shirt, and short shorts!",
+    sprite: "./assets/sprites/heroes/adelaide.png",
+    featured: false,
+    accent: "#06b6d4",
+    hair: "#1f2937",
+    outfit: "#38bdf8",
+    skin: "#f7cfb0",
+    shoe: "#f472b6"
+  }
+];
+
+export const FEATURED_HEROES = HEROES.filter((h) => h.featured);
+export const EXTRA_HEROES = HEROES.filter((h) => !h.featured);
+export const HERO_MAP = Object.fromEntries(HEROES.map((h) => [h.id, h]));
+
+export function getHero(id) {
+  return HERO_MAP[id] || HEROES[0];
+}

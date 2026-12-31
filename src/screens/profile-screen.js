@@ -1,0 +1,371 @@
+import { HEROES, FEATURED_HEROES, EXTRA_HEROES, getHero } from "../data/heroes.js";
+import { getLevel } from "../data/levels.js";
+import { gameAudio } from "../audio.js";
+import { drawHeroSprite, drawMonsterSprite, assetUrl } from "../sprites.js";
+import { createProfile, deleteProfile, selectProfile, MAX_HEARTS } from "../storage.js";
+
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderHofRows(entries, limit = 8) {
+  if (!entries || entries.length === 0) {
+    return `<div class="pixel-panel-soft" style="padding:12px;text-align:center;font-size:12.5px;color:var(--ink-muted);">
+      No legends recorded yet!<br/>Finish all 7 worlds (or spend your 3 hearts) to enter the Hall of Fame!
+    </div>`;
+  }
+  const medals = ["🥇", "🥈", "🥉"];
+  return entries
+    .slice(0, limit)
+    .map((e, idx) => {
+      const hero = getHero(e.heroId);
+      const rank = medals[idx] || `#${idx + 1}`;
+      const badgeClass = e.outcome === "victory" ? "hof-badge-win" : "hof-badge-caught";
+      const badgeText = e.outcome === "victory" ? "VICTORY" : `LV.${e.levelReached}`;
+      return `
+        <div class="hof-row${idx === 0 ? " hof-top1" : ""}">
+          <div class="hof-rank">${rank}</div>
+          <img class="sprite-avatar-sm" src="${assetUrl(hero.sprite)}" alt="${esc(hero.name)}" />
+          <div class="hof-info">
+            <div class="hof-name">${esc(e.name)}</div>
+            <div class="hof-sub">
+              <span class="hof-badge ${badgeClass}">${badgeText}</span>
+              · ${e.bestWpm} WPM
+            </div>
+          </div>
+          <div class="hof-stars">★ ${e.stars}</div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+export function renderProfileScreen(rootEl, ctx) {
+  let state = ctx.getState();
+  let creating = state.profiles.length === 0;
+  let selectedHeroId = HEROES[0].id;
+  let previewMode = "run";
+  let draftName = "";
+  let rafId = null;
+
+  gameAudio.playBgm("./assets/music/menu.mp3");
+
+  function drawAnimatedCanvases(ts) {
+    const t = ts / 1000;
+    const banner = rootEl.querySelector("#titleBannerCanvas");
+    if (banner) {
+      const bctx = banner.getContext("2d");
+      const w = banner.width;
+      const h = banner.height;
+      bctx.clearRect(0, 0, w, h);
+      // Pastel nursery-style mini chase strip
+      bctx.fillStyle = "#fff6e8";
+      bctx.fillRect(0, 0, w, h);
+      for (let x = 0; x < w; x += 40) {
+        bctx.fillStyle = "#fde6d2";
+        bctx.fillRect(x, 0, 20, h - 18);
+      }
+      bctx.fillStyle = "#e3c598";
+      bctx.fillRect(0, h - 18, w, 18);
+      bctx.fillStyle = "#c99e6b";
+      bctx.fillRect(0, h - 18, w, 3);
+
+      const cycle = ((t * 70) % (w + 140)) - 70;
+      const hero = getHero(selectedHeroId);
+      const teddy = { sprite: "./assets/sprites/monsters/sleepy-teddy.png", color: "#a86b3e", accent: "#5e9ed6" };
+      drawMonsterSprite(bctx, teddy, cycle - 54, h - 12, 46, { time: t, chasing: true });
+      drawHeroSprite(bctx, hero, cycle + 26, h - 12, 44, { time: t, mode: "run" });
+    }
+
+    const prev = rootEl.querySelector("#heroPreviewCanvas");
+    if (prev) {
+      const pctx = prev.getContext("2d");
+      pctx.clearRect(0, 0, prev.width, prev.height);
+      const hero = getHero(selectedHeroId);
+      drawHeroSprite(pctx, hero, prev.width / 2, prev.height - 14, 64, { time: t, mode: previewMode });
+    }
+    rafId = requestAnimationFrame(drawAnimatedCanvases);
+  }
+
+  function render() {
+    state = ctx.getState();
+    const sfxLabel = state.settings.sfxMuted ? "🔇 SFX" : "🔊 SFX";
+    const bgmLabel = state.settings.bgmEnabled ? "🎵 BGM: ON" : "🎵 BGM: OFF";
+    const activeHero = getHero(selectedHeroId);
+
+    const profilesHtml = state.profiles
+      .map((p) => {
+        const hero = getHero(p.heroId);
+        const curLvl = getLevel(p.activeSession?.levelId || "nursery");
+        const heartsStr = "❤️".repeat(Math.max(0, p.hearts ?? MAX_HEARTS)) || "💔";
+        return `
+          <div class="profile-card" data-profile-id="${esc(p.id)}">
+            <div class="profile-card-info">
+              <img class="sprite-avatar" src="${assetUrl(hero.sprite)}" alt="${esc(hero.name)}" />
+              <div>
+                <div class="profile-name">${esc(p.name)} <span style="font-size:11.5px;color:var(--ink-muted);">(${esc(hero.name)})</span></div>
+                <div class="profile-meta">
+                  Lv.${curLvl.number} ${esc(curLvl.name)} · ★ ${p.totalStars} · Best ${p.bestWpm} WPM · ${heartsStr}
+                </div>
+              </div>
+            </div>
+            <div class="hud-group">
+              <button type="button" class="btn btn-primary btn-sm" data-action="resume" data-id="${esc(p.id)}">▶ Resume</button>
+              <button type="button" class="btn btn-gold btn-sm" data-action="map" data-id="${esc(p.id)}">🗺 Map</button>
+              <button type="button" class="btn btn-sm" data-action="delete" data-id="${esc(p.id)}" title="Delete Profile">🗑</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const visibleHeroes = FEATURED_HEROES.some((h) => h.id === selectedHeroId)
+      ? FEATURED_HEROES
+      : [...FEATURED_HEROES.slice(0, 3), activeHero];
+
+    const createFormHtml = `
+      <div class="section-head">
+        <h2>${state.profiles.length ? "Create New Runner" : "Choose Your Hero"}</h2>
+        <div class="hud-group">
+          <button type="button" class="btn btn-gold btn-sm" id="btnMoreHeroes">✨ More Characters (+${EXTRA_HEROES.length})</button>
+          ${state.profiles.length ? `<button type="button" class="btn btn-sm" id="btnCancelCreate">◀ Back</button>` : ""}
+        </div>
+      </div>
+      <div class="name-input-row">
+        <label for="playerNameInput">PLAYER NAME:</label>
+        <input id="playerNameInput" class="pixel-input" type="text" maxlength="18" placeholder="Enter your name..." value="${esc(draftName || activeHero.name)}" />
+      </div>
+      <div class="hero-grid" role="radiogroup" aria-label="Choose your hero">
+        ${visibleHeroes.map((h) => {
+          const on = h.id === selectedHeroId;
+          return `
+            <button type="button" class="hero-card${on ? " is-selected" : ""}" data-hero="${h.id}" aria-pressed="${on}">
+              ${on ? `<span class="hero-card-badge">★ SELECTED</span>` : ""}
+              <img src="${assetUrl(h.sprite)}" alt="${esc(h.name)}" />
+              <div class="hero-card-name">${esc(h.name)}</div>
+              <div class="hero-card-sub">${esc(h.subtitle)}</div>
+            </button>
+          `;
+        }).join("")}
+      </div>
+      <div class="pixel-panel-soft preview-box">
+        <canvas id="heroPreviewCanvas" class="preview-canvas" width="120" height="96"></canvas>
+        <div style="flex:1;min-width:170px;">
+          <div style="font-family:var(--font-mono);font-weight:900;font-size:13px;margin-bottom:6px;">
+            ANIMATION PREVIEW — ${esc(activeHero.name.toUpperCase())}
+          </div>
+          <div class="hud-group" style="margin-bottom:6px;">
+            ${["run", "walk", "idle", "cheer"]
+              .map(
+                (m) => `<button type="button" class="btn btn-sm${previewMode === m ? " btn-active" : ""}" data-preview="${m}">${m.toUpperCase()}</button>`
+              )
+              .join("")}
+          </div>
+          <div style="font-size:12.5px;color:var(--ink-muted);">${esc(activeHero.description)}</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:center;">
+        <button type="button" class="btn btn-primary" id="btnStartNewQuest" style="font-size:15px;padding:11px 22px;">
+          ★ START NEW QUEST ▶
+        </button>
+      </div>
+    `;
+
+    const listHtml = `
+      <div class="section-head">
+        <h2>Saved Profiles (${state.profiles.length})</h2>
+        <button type="button" class="btn btn-gold btn-sm" id="btnShowCreate">+ New Profile</button>
+      </div>
+      <div class="profile-card-list">${profilesHtml}</div>
+      <div style="margin-top:10px;font-size:12px;color:var(--ink-muted);">
+        Each profile gets its own procedurally generated mazes across all 7 worlds!
+      </div>
+    `;
+
+    rootEl.innerHTML = `
+      <div class="hud-bar">
+        <div class="hud-group">
+          <span class="hud-title">★ TYPER ESCAPE ARTIST</span>
+        </div>
+        <div class="hud-group">
+          <button type="button" class="btn btn-icon" id="btnToggleSfx">${sfxLabel}</button>
+          <button type="button" class="btn btn-icon" id="btnToggleBgm">${bgmLabel}</button>
+        </div>
+      </div>
+
+      <div class="home-grid">
+        <div>
+          <div class="pixel-panel title-banner">
+            <h1 class="game-logo">★ TYPER ESCAPE ARTIST ★</h1>
+            <p class="game-tagline">Explore 7 themed 8-bit mazes, outrun silly monsters, and collect Stars for the Hall of Fame!</p>
+            <canvas id="titleBannerCanvas" class="banner-canvas" width="520" height="76"></canvas>
+          </div>
+
+          <div class="pixel-panel" style="padding:14px;">
+            ${creating ? createFormHtml : listHtml}
+          </div>
+        </div>
+
+        <aside class="pixel-panel hof-panel" aria-label="Hall of Fame">
+          <div class="section-head">
+            <h2>🏆 Hall of Fame</h2>
+            <button type="button" class="btn btn-sm" id="btnBrowseHof">Browse All</button>
+          </div>
+          <div style="font-size:12px;color:var(--ink-muted);margin-bottom:8px;">
+            Clear every monster on every level to maximize your ★ Stars!
+          </div>
+          <div class="hof-list">
+            ${renderHofRows(state.hallOfFame, 7)}
+          </div>
+        </aside>
+      </div>
+    `;
+
+    bindEvents();
+  }
+
+  function bindEvents() {
+    rootEl.querySelector("#btnToggleSfx")?.addEventListener("click", () => {
+      ctx.toggleSfx();
+      render();
+    });
+    rootEl.querySelector("#btnToggleBgm")?.addEventListener("click", () => {
+      ctx.toggleBgm("./assets/music/menu.mp3");
+      render();
+    });
+    rootEl.querySelector("#btnBrowseHof")?.addEventListener("click", () => {
+      gameAudio.playClick();
+      ctx.openHallOfFameModal();
+    });
+    rootEl.querySelector("#btnShowCreate")?.addEventListener("click", () => {
+      gameAudio.playClick();
+      creating = true;
+      draftName = "";
+      render();
+    });
+    rootEl.querySelector("#btnCancelCreate")?.addEventListener("click", () => {
+      gameAudio.playBack();
+      creating = false;
+      render();
+    });
+    rootEl.querySelector("#btnMoreHeroes")?.addEventListener("click", () => {
+      gameAudio.playClick();
+      openAllHeroesModal();
+    });
+
+    const nameInput = rootEl.querySelector("#playerNameInput");
+    nameInput?.addEventListener("input", () => {
+      draftName = nameInput.value;
+    });
+
+    rootEl.querySelectorAll("[data-hero]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        gameAudio.playClick();
+        const prevHero = getHero(selectedHeroId);
+        selectedHeroId = btn.dataset.hero;
+        const nextHero = getHero(selectedHeroId);
+        if (!draftName || draftName === prevHero.name) draftName = nextHero.name;
+        render();
+      });
+    });
+
+    rootEl.querySelectorAll("[data-preview]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        gameAudio.playClick();
+        previewMode = btn.dataset.preview;
+        render();
+      });
+    });
+
+    rootEl.querySelector("#btnStartNewQuest")?.addEventListener("click", () => {
+      const inputEl = rootEl.querySelector("#playerNameInput");
+      const name = (inputEl ? inputEl.value : draftName) || getHero(selectedHeroId).name;
+      gameAudio.playSave();
+      const { profile } = createProfile(name, selectedHeroId);
+      ctx.refreshState();
+      ctx.goMaze(profile.activeSession.levelId);
+    });
+
+    rootEl.querySelectorAll("[data-action]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        if (action === "resume") {
+          gameAudio.playClick();
+          selectProfile(id);
+          ctx.refreshState();
+          const prof = ctx.getActiveProfile();
+          ctx.goMaze(prof?.activeSession?.levelId || "nursery");
+        } else if (action === "map") {
+          gameAudio.playClick();
+          selectProfile(id);
+          ctx.refreshState();
+          ctx.goWorldMap();
+        } else if (action === "delete") {
+          gameAudio.playBack();
+          deleteProfile(id);
+          ctx.refreshState();
+          if (ctx.getState().profiles.length === 0) creating = true;
+          render();
+        }
+      });
+    });
+  }
+
+  function openAllHeroesModal() {
+    const modalRoot = document.getElementById("modalRoot");
+    if (!modalRoot) return;
+    modalRoot.innerHTML = `
+      <div class="modal-backdrop" id="heroPickerBackdrop">
+        <div class="modal-card" style="max-width:640px;">
+          <div class="section-head">
+            <h2>✨ All Playable Characters (${HEROES.length})</h2>
+            <button type="button" class="btn btn-sm" id="btnCloseHeroPicker">✕ Close</button>
+          </div>
+          <div class="hero-grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr));">
+            ${HEROES.map((h) => {
+              const on = h.id === selectedHeroId;
+              return `
+                <button type="button" class="hero-card${on ? " is-selected" : ""}" data-modal-hero="${h.id}">
+                  ${on ? `<span class="hero-card-badge">★ SELECTED</span>` : ""}
+                  <img src="${assetUrl(h.sprite)}" alt="${esc(h.name)}" />
+                  <div class="hero-card-name">${esc(h.name)}</div>
+                  <div class="hero-card-sub">${esc(h.subtitle)}</div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+    modalRoot.querySelector("#btnCloseHeroPicker")?.addEventListener("click", () => {
+      gameAudio.playBack();
+      modalRoot.innerHTML = "";
+    });
+    modalRoot.querySelector("#heroPickerBackdrop")?.addEventListener("click", (e) => {
+      if (e.target.id === "heroPickerBackdrop") modalRoot.innerHTML = "";
+    });
+    modalRoot.querySelectorAll("[data-modal-hero]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        gameAudio.playClick();
+        const prevHero = getHero(selectedHeroId);
+        selectedHeroId = btn.dataset.modalHero;
+        const nextHero = getHero(selectedHeroId);
+        if (!draftName || draftName === prevHero.name) draftName = nextHero.name;
+        modalRoot.innerHTML = "";
+        render();
+      });
+    });
+  }
+
+  render();
+  rafId = requestAnimationFrame(drawAnimatedCanvases);
+
+  return () => {
+    if (rafId) cancelAnimationFrame(rafId);
+  };
+}

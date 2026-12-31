@@ -1,0 +1,163 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { LEVELS } from "../src/data/levels.js";
+import { HEROES, FEATURED_HEROES, EXTRA_HEROES } from "../src/data/heroes.js";
+import { generateLevelMaze, bfsDistances, findPath } from "../src/maze-gen.js";
+import { computeRaceState, computeMetrics, resolveTargetKey, computeLevelStars } from "../src/typing-engine.js";
+import {
+  createProfile,
+  loadState,
+  updateProfile,
+  resetProfileQuest,
+  addHallOfFameEntry,
+  getHallOfFame,
+  deleteProfile,
+  MAX_HEARTS
+} from "../src/storage.js";
+
+function createMemoryStorage() {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k)
+  };
+}
+
+test("heroes roster has 4 featured and 4 extra characters", () => {
+  assert.equal(HEROES.length, 8);
+  assert.equal(FEATURED_HEROES.length, 4);
+  assert.equal(EXTRA_HEROES.length, 4);
+  const ids = new Set(HEROES.map((h) => h.id));
+  for (const expected of ["erica", "shelby", "rosie", "william", "june", "yuna", "thea", "adelaide"]) {
+    assert.ok(ids.has(expected), `Missing hero ${expected}`);
+  }
+});
+
+test("procedural mazes are 100% reachable for all 7 levels across multiple seeds", () => {
+  const seeds = [101, 4242, 999991];
+  for (const seed of seeds) {
+    for (const lvl of LEVELS) {
+      const maze = generateLevelMaze(lvl, seed);
+      const dist = bfsDistances(maze.grid, maze.w, maze.h, maze.start.x, maze.start.y);
+      const exitDist = dist[maze.exit.y * maze.w + maze.exit.x];
+      assert.ok(exitDist > 0, `Exit unreachable in ${lvl.id} (seed ${seed})`);
+      assert.ok(maze.monsters.length >= 2, `Expected monsters in ${lvl.id}`);
+      for (const m of maze.monsters) {
+        const md = dist[m.y * maze.w + m.x];
+        assert.ok(md > 0, `Monster ${m.uid} unreachable in ${lvl.id}`);
+      }
+      const path = findPath(maze.grid, maze.w, maze.h, maze.start.x, maze.start.y, maze.exit.x, maze.exit.y);
+      assert.ok(Array.isArray(path) && path.length === exitDist, `BFS path mismatch in ${lvl.id}`);
+    }
+  }
+});
+
+test("typing chase math scales cleanly from 5 WPM to 40 WPM", () => {
+  // Fast typist easily beats 5 WPM chaser
+  const win5 = computeRaceState(50, 50, 10, 5);
+  assert.equal(win5.won, true);
+  assert.equal(win5.caught, false);
+
+  // Idle player gets caught by 40 WPM Vampire boss
+  const caught40 = computeRaceState(0, 80, 12, 40);
+  assert.equal(caught40.caught, true);
+  assert.equal(caught40.won, false);
+
+  const metrics = computeMetrics(45, 5, 15);
+  assert.equal(metrics.accuracyPercent, 90);
+  assert.ok(metrics.netWpm > 30);
+
+  assert.equal(resolveTargetKey("A").shift, true);
+  assert.equal(resolveTargetKey("A").key, "a");
+  assert.equal(resolveTargetKey(" ").label, "Space");
+  assert.equal(computeLevelStars(4, 4, 96), 3);
+  assert.equal(computeLevelStars(1, 4, 90), 1);
+});
+
+test("localStorage profiles, save/resume state, and Hall of Fame sorting", () => {
+  const mem = createMemoryStorage();
+  const { profile } = createProfile("Erica", "erica", mem, 12345);
+  assert.equal(profile.name, "Erica");
+  assert.equal(Object.keys(profile.levels).length, 7);
+  assert.equal(profile.levels.nursery.unlocked, true);
+  assert.equal(profile.levels.elementary.unlocked, false);
+
+  // Save mid-maze position & earn stars
+  updateProfile(
+    profile.id,
+    (p) => {
+      p.levels.nursery.monsterStars = 3;
+      p.levels.nursery.levelStars = 3;
+      p.levels.nursery.bestWpm = 24;
+      p.activeSession = { levelId: "nursery", playerTile: { x: 5, y: 3 } };
+    },
+    mem
+  );
+
+  const reloaded = loadState(mem);
+  assert.equal(reloaded.profiles[0].totalStars, 6);
+  assert.equal(reloaded.profiles[0].activeSession.playerTile.x, 5);
+
+  // Hall of Fame ranks by stars descending
+  addHallOfFameEntry({ name: "William", heroId: "william", stars: 10, bestWpm: 20, levelReached: 3, levelName: "High School", outcome: "caught" }, mem);
+  addHallOfFameEntry({ name: "Rosie", heroId: "rosie", stars: 28, bestWpm: 42, levelReached: 7, levelName: "Vampire Dungeon", outcome: "victory" }, mem);
+  const hof = getHallOfFame(mem);
+  assert.equal(hof.length, 2);
+  assert.equal(hof[0].name, "Rosie");
+  assert.equal(hof[0].stars, 28);
+  assert.equal(hof[1].name, "William");
+
+  deleteProfile(profile.id, mem);
+  assert.equal(loadState(mem).profiles.length, 0);
+});
+
+test("full quest progression, hearts depletion, and quest reset regenerate mazes cleanly", () => {
+  const mem = createMemoryStorage();
+  const { profile } = createProfile("Adelaide", "adelaide", mem, 55555);
+  assert.equal(profile.hearts, MAX_HEARTS);
+
+  // Simulate clearing all 7 levels and unlocking sequentially
+  for (let i = 0; i < LEVELS.length; i++) {
+    const lvl = LEVELS[i];
+    const next = LEVELS[i + 1];
+    updateProfile(
+      profile.id,
+      (p) => {
+        p.levels[lvl.id].completed = true;
+        p.levels[lvl.id].monsterStars = p.levels[lvl.id].maze.monsters.length;
+        p.levels[lvl.id].levelStars = 3;
+        p.levels[lvl.id].bestWpm = lvl.bossWpm + 2;
+        if (next) p.levels[next.id].unlocked = true;
+        else p.questFinished = true;
+      },
+      mem
+    );
+  }
+
+  const finished = loadState(mem).profiles[0];
+  assert.equal(finished.questFinished, true);
+  assert.equal(finished.highestLevel, 7);
+  assert.ok(finished.totalStars >= 40, `Expected high star total across all 7 worlds, got ${finished.totalStars}`);
+
+  // Resetting quest restores hearts and regenerates fresh mazes
+  const { profile: resetProf } = resetProfileQuest(profile.id, mem, 77777);
+  assert.equal(resetProf.hearts, MAX_HEARTS);
+  assert.equal(resetProf.questFinished, false);
+  assert.equal(resetProf.totalStars, 0);
+  assert.notEqual(resetProf.seed, 55555);
+});
+
+test("every creature across all 7 worlds has 10+ silly pre-chase quips and 4+ upset defeat quips", () => {
+  for (const lvl of LEVELS) {
+    const allCreatures = [...lvl.monsters, lvl.boss];
+    for (const c of allCreatures) {
+      assert.ok(Array.isArray(c.quips) && c.quips.length >= 10, `${c.name} in ${lvl.id} has fewer than 10 quips`);
+      assert.ok(
+        Array.isArray(c.defeatQuips) && c.defeatQuips.length >= 4,
+        `${c.name} in ${lvl.id} has fewer than 4 defeatQuips`
+      );
+    }
+  }
+});

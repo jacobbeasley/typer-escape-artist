@@ -1,0 +1,17 @@
+{
+  "name": "typer-escape-artist",
+  "version": "1.0.0",
+  "description": "An 8-bit cutesy RPG maze exploration and typing-chase browser game.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/build.mjs",
+    "serve": "python -m http.server 8085 --bind 127.0.0.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jacobbeasley/typer-escape-artist.git"
+  },
+  "homepage": "https://jacobbeasley.github.io/typer-escape-artist/"
+}
