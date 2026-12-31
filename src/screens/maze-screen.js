@@ -173,10 +173,15 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
   const gctx = canvas.getContext("2d");
 
   function resizeCanvas() {
-    const rect = stageEl.getBoundingClientRect();
+    const cssW = Math.max(320, Math.floor(stageEl.clientWidth));
+    const cssH = Math.max(260, Math.floor(stageEl.clientHeight));
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.max(320, Math.floor(rect.width * dpr));
-    canvas.height = Math.max(260, Math.floor(rect.height * dpr));
+    const pixelW = Math.floor(cssW * dpr);
+    const pixelH = Math.floor(cssH * dpr);
+    if (canvas.width !== pixelW || canvas.height !== pixelH) {
+      canvas.width = pixelW;
+      canvas.height = pixelH;
+    }
     gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   resizeCanvas();
@@ -460,7 +465,7 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
           <div class="modal-actions" style="justify-content:center;">
             <button type="button" class="btn" id="btnGoMapAfter">🗺 World Map</button>
             <button type="button" class="btn btn-primary" id="btnGoNextWorld" style="font-size:14px;">
-              ▶ NEXT: LV.${nextTarget.number} ${esc(nextTarget.name.toUpperCase())} (${nextTarget.bossWpm} WPM)
+              ▶ NEXT: LV.${nextTarget.number} ${esc(nextTarget.name.toUpperCase())} (${nextTarget.bossWpm} WPM) (ENTER)
             </button>
           </div>
         </div>
@@ -476,14 +481,32 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
       }, i * 260);
     }
 
-    modalRoot.querySelector("#btnGoMapAfter")?.addEventListener("click", () => {
+    const exitOpenedAt = performance.now();
+    const mapBtn = modalRoot.querySelector("#btnGoMapAfter");
+    const nextBtn = modalRoot.querySelector("#btnGoNextWorld");
+
+    const goMap = () => {
+      window.removeEventListener("keydown", onExitKey);
       modalRoot.innerHTML = "";
       ctx.goWorldMap();
-    });
-    modalRoot.querySelector("#btnGoNextWorld")?.addEventListener("click", () => {
+    };
+    const goNext = () => {
+      window.removeEventListener("keydown", onExitKey);
       modalRoot.innerHTML = "";
       ctx.goMaze(nextTarget.id);
-    });
+    };
+    const onExitKey = (e) => {
+      if (performance.now() - exitOpenedAt < 350) return;
+      if (e.key === "Enter" && document.activeElement !== mapBtn) {
+        e.preventDefault();
+        goNext();
+      }
+    };
+
+    window.addEventListener("keydown", onExitKey);
+    mapBtn?.addEventListener("click", goMap);
+    nextBtn?.addEventListener("click", goNext);
+    setTimeout(() => nextBtn?.focus(), 50);
   }
 
   function step(now) {
@@ -592,8 +615,8 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     }
 
     // Smooth camera follow clamped to maze bounds
-    const viewW = canvas.getBoundingClientRect().width;
-    const viewH = canvas.getBoundingClientRect().height;
+    const viewW = stageEl.clientWidth || canvas.getBoundingClientRect().width;
+    const viewH = stageEl.clientHeight || canvas.getBoundingClientRect().height;
     const targetCamX = (player.x + 0.5) * TILE;
     const targetCamY = (player.y + 0.5) * TILE;
     camera.x += (targetCamX - camera.x) * Math.min(1, dt * 9);
