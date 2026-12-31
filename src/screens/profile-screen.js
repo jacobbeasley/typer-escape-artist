@@ -78,7 +78,7 @@ export function renderProfileScreen(rootEl, ctx) {
       const hero = getHero(selectedHeroId);
       const teddy = { sprite: "./assets/sprites/monsters/sleepy-teddy.png", color: "#a86b3e", accent: "#5e9ed6" };
       drawMonsterSprite(bctx, teddy, cycle - 54, h - 12, 46, { time: t, chasing: true });
-      drawHeroSprite(bctx, hero, cycle + 26, h - 12, 44, { time: t, mode: "run" });
+      drawHeroSprite(bctx, hero, cycle + 26, h - 12, 48, { time: t, mode: "run", dir: "right" });
     }
 
     const prev = rootEl.querySelector("#heroPreviewCanvas");
@@ -86,7 +86,9 @@ export function renderProfileScreen(rootEl, ctx) {
       const pctx = prev.getContext("2d");
       pctx.clearRect(0, 0, prev.width, prev.height);
       const hero = getHero(selectedHeroId);
-      drawHeroSprite(pctx, hero, prev.width / 2, prev.height - 14, 64, { time: t, mode: previewMode });
+      const dirs = ["down", "right", "up", "left"];
+      const prevDir = previewMode === "run" || previewMode === "walk" ? dirs[Math.floor(t / 1.4) % 4] : "down";
+      drawHeroSprite(pctx, hero, prev.width / 2, prev.height - 12, 68, { time: t, mode: previewMode, dir: prevDir });
     }
     rafId = requestAnimationFrame(drawAnimatedCanvases);
   }

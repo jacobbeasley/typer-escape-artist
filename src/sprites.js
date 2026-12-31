@@ -27,34 +27,40 @@ export function preloadSprites(urls) {
   for (const u of urls) loadSpriteImage(u);
 }
 
+const DIR_ROW = { down: 0, up: 1, left: 2, right: 3 };
+const STRIDE_SEQ = [0, 1, 2, 1];
+
 /**
- * Draws a hero sprite onto a Canvas 2D context with crisp 8-bit animation
- * (bobbing, squash/stretch, directional flip, victory jump).
+ * Draws a hero sprite onto a Canvas 2D context using its true 3x4 directional
+ * running sprite sheet (Down, Up, Left, Right × 3 frames), with crisp fallback.
  */
 export function drawHeroSprite(ctx, hero, cx, bottomY, size, opts = {}) {
-  const { mode = "idle", time = 0, facing = 1 } = opts;
-  const img = loadSpriteImage(hero.sprite);
+  const { mode = "idle", time = 0, facing = 1, dir = null } = opts;
+  const resolvedDir = dir || (facing < 0 ? "left" : "right");
+  const sheetImg = hero.sheet ? loadSpriteImage(hero.sheet) : null;
+  const singleImg = loadSpriteImage(hero.sprite);
 
+  const hasSheet = Boolean(sheetImg && sheetImg.complete && sheetImg.naturalWidth >= 192 && sheetImg.naturalHeight >= 256);
+
+  let row = DIR_ROW[resolvedDir] ?? 3;
+  let col = 1;
   let bobY = 0;
-  let tilt = 0;
-  let scaleX = facing >= 0 ? 1 : -1;
-  let scaleY = 1;
 
   if (mode === "run") {
-    const phase = time * 14;
-    bobY = -Math.abs(Math.sin(phase)) * (size * 0.14);
-    tilt = Math.sin(phase) * 0.08 * (facing >= 0 ? 1 : -1);
-    scaleY = 1 + Math.sin(phase * 2) * 0.05;
+    const idx = Math.floor(time * 11) % STRIDE_SEQ.length;
+    col = STRIDE_SEQ[idx];
+    bobY = col === 1 ? -1 : -3;
   } else if (mode === "walk") {
-    const phase = time * 9;
-    bobY = -Math.abs(Math.sin(phase)) * (size * 0.09);
-    tilt = Math.sin(phase) * 0.05;
+    const idx = Math.floor(time * 7.5) % STRIDE_SEQ.length;
+    col = STRIDE_SEQ[idx];
+    bobY = col === 1 ? 0 : -2;
   } else if (mode === "cheer") {
-    const phase = time * 10;
-    bobY = -Math.abs(Math.sin(phase)) * (size * 0.22);
-    scaleY = 1 + Math.sin(phase) * 0.08;
+    row = 0; // face viewer when cheering!
+    col = Math.floor(time * 7) % 2 === 0 ? 0 : 2;
+    bobY = -Math.abs(Math.sin(time * 10)) * (size * 0.2);
   } else {
-    bobY = Math.sin(time * 3.5) * (size * 0.03);
+    col = 1;
+    bobY = Math.sin(time * 3.5) * (size * 0.02);
   }
 
   ctx.save();
@@ -66,13 +72,16 @@ export function drawHeroSprite(ctx, hero, cx, bottomY, size, opts = {}) {
   ctx.fill();
 
   ctx.translate(cx, bottomY + bobY);
-  ctx.rotate(tilt);
-  ctx.scale(scaleX, scaleY);
 
-  if (img && img.complete && img.naturalWidth > 0) {
-    ctx.drawImage(img, -size / 2, -size, size, size);
+  if (hasSheet) {
+    const fw = sheetImg.naturalWidth / 3;
+    const fh = sheetImg.naturalHeight / 4;
+    ctx.drawImage(sheetImg, col * fw, row * fh, fw, fh, -size / 2, -size, size, size);
+  } else if (singleImg && singleImg.complete && singleImg.naturalWidth > 0) {
+    const flip = resolvedDir === "left" ? -1 : 1;
+    ctx.scale(flip, 1);
+    ctx.drawImage(singleImg, -size / 2, -size, size, size);
   } else {
-    // Crisp 8-bit procedural fallback matching hero colors
     drawFallbackHero(ctx, hero, size);
   }
   ctx.restore();

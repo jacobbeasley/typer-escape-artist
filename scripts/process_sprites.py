@@ -1,28 +1,25 @@
-"""Chroma-key magenta background and trim/normalize Nano Banana 8-bit sprites to crisp PNGs."""
+"""Chroma-key magenta background and normalize single sprites or 3x4 directional RPG sprite sheets."""
 import sys
 from pathlib import Path
 from PIL import Image
 
 
-def chroma_key_and_save(src_path: Path, dst_path: Path, target_size: int = 64):
-    img = Image.open(src_path).convert("RGBA")
+def remove_bg(img: Image.Image) -> Image.Image:
+    img = img.convert("RGBA")
     px = img.load()
     w, h = img.size
 
-    # Sample corners to detect exact background hue (usually bright magenta)
     corners = [px[0, 0], px[w - 1, 0], px[0, h - 1], px[w - 1, h - 1]]
     bg_r = sum(c[0] for c in corners) // 4
     bg_g = sum(c[1] for c in corners) // 4
     bg_b = sum(c[2] for c in corners) // 4
 
     def is_bg(r, g, b):
-        # Match near-magenta or close to corner background
         if (r > 180 and b > 150 and g < 110) and (r - g > 70 and b - g > 50):
             return True
         dist = abs(r - bg_r) + abs(g - bg_g) + abs(b - bg_b)
         return dist < 95
 
-    # Flood-fill from edges so interior pink/magenta clothing pixels (e.g. Rosie's leotard!) are preserved!
     visited = [[False] * w for _ in range(h)]
     stack = []
     for x in range(w):
@@ -57,18 +54,19 @@ def chroma_key_and_save(src_path: Path, dst_path: Path, target_size: int = 64):
                     or px[x, y + 1][3] == 0
                 ):
                     px[x, y] = (0, 0, 0, 0)
+    return img
 
+
+def chroma_key_and_save(src_path: Path, dst_path: Path, target_size: int = 64):
+    img = remove_bg(Image.open(src_path))
     bbox = img.getbbox()
     if bbox:
         img = img.crop(bbox)
-
-    # Fit into square canvas preserving aspect ratio with nearest-neighbor crisp pixels
     cw, ch = img.size
     scale = min((target_size - 4) / max(cw, 1), (target_size - 4) / max(ch, 1))
     nw = max(1, int(round(cw * scale)))
     nh = max(1, int(round(ch * scale)))
     resized = img.resize((nw, nh), Image.Resampling.NEAREST)
-
     canvas = Image.new("RGBA", (target_size, target_size), (0, 0, 0, 0))
     ox = (target_size - nw) // 2
     oy = target_size - nh - 2
@@ -78,9 +76,65 @@ def chroma_key_and_save(src_path: Path, dst_path: Path, target_size: int = 64):
     print(f"Processed {src_path.name} -> {dst_path} ({target_size}x{target_size})")
 
 
+def process_3x4_sheet(src_path: Path, sheet_dst: Path, portrait_dst: Path = None, cell_size: int = 64):
+    """Slices a 3-col x 4-row sprite sheet into an evenly aligned (3*cell_size x 4*cell_size) PNG."""
+    img = remove_bg(Image.open(src_path))
+    w, h = img.size
+    cols, rows = 3, 4
+    cell_w = w / cols
+    cell_h = h / rows
+
+    crops = []
+    max_cw = 1
+    max_ch = 1
+    for r in range(rows):
+        for c in range(cols):
+            x0 = int(round(c * cell_w))
+            y0 = int(round(r * cell_h))
+            x1 = int(round((c + 1) * cell_w))
+            y1 = int(round((r + 1) * cell_h))
+            sub = img.crop((x0, y0, x1, y1))
+            bbox = sub.getbbox()
+            if bbox:
+                sub = sub.crop(bbox)
+                max_cw = max(max_cw, sub.size[0])
+                max_ch = max(max_ch, sub.size[1])
+            crops.append((r, c, sub))
+
+    # Uniform scale across all 12 frames so character height never jumps between frames!
+    scale = min((cell_size - 4) / max_cw, (cell_size - 4) / max_ch)
+    out = Image.new("RGBA", (cols * cell_size, rows * cell_size), (0, 0, 0, 0))
+
+    portrait_frame = None
+    for r, c, sub in crops:
+        nw = max(1, int(round(sub.size[0] * scale)))
+        nh = max(1, int(round(sub.size[1] * scale)))
+        resized = sub.resize((nw, nh), Image.Resampling.NEAREST)
+        frame = Image.new("RGBA", (cell_size, cell_size), (0, 0, 0, 0))
+        ox = (cell_size - nw) // 2
+        oy = cell_size - nh - 2
+        frame.paste(resized, (ox, oy), resized)
+        out.paste(frame, (c * cell_size, r * cell_size), frame)
+        if r == 0 and c == 1:
+            portrait_frame = frame
+
+    sheet_dst.parent.mkdir(parents=True, exist_ok=True)
+    out.save(sheet_dst, "PNG")
+    if portrait_dst and portrait_frame:
+        portrait_dst.parent.mkdir(parents=True, exist_ok=True)
+        portrait_frame.save(portrait_dst, "PNG")
+    print(f"Sliced 3x4 sheet {src_path.name} -> {sheet_dst} ({out.size[0]}x{out.size[1]})")
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 3:
-        print("Usage: python process_sprites.py <src> <dst> [size]")
+        print("Usage: python process_sprites.py [--sheet] <src> <dst> [portrait_dst|size]")
         sys.exit(1)
-    size = int(sys.argv[3]) if len(sys.argv) > 3 else 64
-    chroma_key_and_save(Path(sys.argv[1]), Path(sys.argv[2]), size)
+    if sys.argv[1] == "--sheet":
+        src = Path(sys.argv[2])
+        dst = Path(sys.argv[3])
+        portrait = Path(sys.argv[4]) if len(sys.argv) > 4 else None
+        process_3x4_sheet(src, dst, portrait, 64)
+    else:
+        size = int(sys.argv[3]) if len(sys.argv) > 3 else 64
+        chroma_key_and_save(Path(sys.argv[1]), Path(sys.argv[2]), size)

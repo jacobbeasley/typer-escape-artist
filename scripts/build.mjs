@@ -79,7 +79,7 @@ function build() {
     "./assets/music/chase.mp3",
     "./assets/music/boss.mp3",
     "./assets/music/victory.mp3",
-    ...HEROES.map((h) => h.sprite),
+    ...HEROES.flatMap((h) => [h.sprite, h.sheet].filter(Boolean)),
     ...LEVELS.map((l) => l.bgm),
     ...LEVELS.flatMap((l) => [l.boss?.sprite, ...l.monsters.map((m) => m.sprite)].filter(Boolean))
   ];

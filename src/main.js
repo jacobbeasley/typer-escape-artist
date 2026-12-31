@@ -32,9 +32,9 @@ gameAudio.applySettings(state.settings);
 window.addEventListener("pointerdown", () => gameAudio.unlock(), { once: true, passive: true });
 window.addEventListener("keydown", () => gameAudio.unlock(), { once: true, passive: true });
 
-// Preload all Nano Banana hero & monster sprites
+// Preload all Nano Banana hero sheets, portraits & monster sprites
 preloadSprites([
-  ...HEROES.map((h) => h.sprite),
+  ...HEROES.flatMap((h) => [h.sprite, h.sheet].filter(Boolean)),
   ...LEVELS.flatMap((l) => [l.boss?.sprite, ...l.monsters.map((m) => m.sprite)].filter(Boolean))
 ]);
 

@@ -244,10 +244,11 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
       defeated: race.won
     });
 
-    drawHeroSprite(gctx, hero, rx, groundY + 4, 66, {
+    drawHeroSprite(gctx, hero, rx, groundY + 4, 72, {
       mode: race.won ? "cheer" : startedAt && !finished ? "run" : "idle",
       time: t,
-      facing: 1
+      facing: 1,
+      dir: race.won ? "down" : "right"
     });
 
     // Cute speech bubble above chaser at start

@@ -33,6 +33,7 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     x: levelState.playerTile?.x ?? maze.start.x,
     y: levelState.playerTile?.y ?? maze.start.y,
     facing: 1,
+    dir: "down",
     moving: false
   };
   let lastSavedTile = `${Math.round(player.x)},${Math.round(player.y)}`;
@@ -518,7 +519,12 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
       if (player.moving) {
         vx /= len;
         vy /= len;
-        if (Math.abs(vx) > 0.1) player.facing = vx > 0 ? 1 : -1;
+        if (Math.abs(vx) >= Math.abs(vy)) {
+          player.dir = vx >= 0 ? "right" : "left";
+          player.facing = vx >= 0 ? 1 : -1;
+        } else {
+          player.dir = vy >= 0 ? "down" : "up";
+        }
         const speed = 5.4;
         const nx = player.x + vx * speed * dt;
         const ny = player.y + vy * speed * dt;
@@ -663,10 +669,11 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     }
 
     // Draw Hero
-    drawHeroSprite(gctx, hero, ox + (player.x + 0.5) * TILE, oy + (player.y + 0.86) * TILE, TILE * 0.96, {
-      mode: player.moving ? "walk" : "idle",
+    drawHeroSprite(gctx, hero, ox + (player.x + 0.5) * TILE, oy + (player.y + 0.86) * TILE, TILE * 1.05, {
+      mode: player.moving ? "run" : "idle",
       time: t,
-      facing: player.facing
+      facing: player.facing,
+      dir: player.dir
     });
 
     // Virtual drag ring if dragging
