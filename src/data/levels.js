@@ -143,8 +143,26 @@ export const LEVELS = [
       "ask dad a lad had a salad as a flask",
       "jjj fff ddd kkk sss lll aaa dad sad",
       "a lad falls; a dad asks; all salads",
-      "fads lads dads asks fall tall hall all",
-      "sad lad had a flask; dad asks all"
+      "fads lads dads asks fall hall all glad",
+      "sad lad had a flask; dad asks all",
+      "dad had a flash; a lad had a salad",
+      "all lads dash; dad has a gag; haha haha",
+      "a glad dad had half a glass; ask al",
+      "dash lad dash; a sad flask falls; aha",
+      "dad asks a lad; shall all salads fall",
+      "a gala hall had all glass flasks; aha",
+      "haha a lad falls; dad had a glad gala",
+      "ask al; a sad lass had a glass salad",
+      "all dads dash; all lads flag a flash",
+      "a half salad; a glass flask; ask dad",
+      "dad had a hash; al asks; all glad lads",
+      "flash a flag; dad falls; haha sad lad",
+      "a lad lags; dad asks al; dash all hall",
+      "glad dads add salad; all flasks slash",
+      "haha a gag; dad had a sash; ask a lad",
+      "all halls had flags; a glad lass asks",
+      "sad dad sags; a lad adds half a salad",
+      "dash as a flash; all glad dads ask al"
     ]
   },
   {
@@ -286,12 +304,30 @@ export const LEVELS = [
       ]
     },
     prompts: [
-      "red kite flew high over the quiet tree yard",
-      "play with your pet dog after the bell rings",
-      "write a little story for your favorite teacher",
+      "red kite flew high past the quiet tree yard",
+      "play with your pet dog after the loud whistle",
+      "write a little story for your happy tutor",
       "four yellow frogs hop past the water slide",
-      "our playful puppy likes to chase red paper kites",
-      "keep your eyes up while your fingers find the keys"
+      "our playful puppy likes to leap for red kites",
+      "keep your eyes up while your digits tap keys",
+      "two silly hippos wore purple slippers at tea",
+      "a fluffy ferret stole fifty hot sugar waffles",
+      "three sleepy owls hooted softly at the puddles",
+      "our tall giraffe likes fresh pears with syrup",
+      "little turtles wiggled swiftly off the raft",
+      "a goofy otter splashed water all off the rug",
+      "two loud geese spotted a red kite up the hill",
+      "fluffy puppies gallop gladly through the yard",
+      "a jolly squirrel hid forty sweet yellow pears",
+      "our silly koala wore polka dot shoes to play",
+      "three swift horses leaped easily past the gate",
+      "a little toad hopped quietly up the hot kettle",
+      "two playful tigers juggled purple paper hats",
+      "our sleepy dog drooled all off the soft sofa",
+      "a happy pirate sailed a waffle raft to port",
+      "four wiggly frogs did a silly jig at the lake",
+      "that quirky parrot whistled a loud opera jig",
+      "your eager puppy dashed swiftly up the stairs"
     ]
   },
   {
@@ -438,7 +474,25 @@ export const LEVELS = [
       "seven cheerful musicians practice jazz music before lunch",
       "pack my box with five dozen crisp vanilla waffles today",
       "typing every letter cleanly builds smooth muscle memory",
-      "we zoomed past the crowded lockers just before the final bell"
+      "we zoomed past the crowded lockers just before the final bell",
+      "crazy penguins bounced giant beach balls down the hallway",
+      "my clumsy backpack exploded confetti across the chemistry lab",
+      "five buzzing bumblebees judged the varsity baking contest",
+      "every band member juggled fuzzy trombones during halftime",
+      "our goofy mascot zoomed backward on a squeaky skateboard",
+      "sixteen velvet hamsters marched calmly into the cafeteria",
+      "never mix bubblegum with mozzarella during algebra class",
+      "two clever foxes solved the maze before the quiz began",
+      "a giant chameleon camouflaged itself on the chalkboard",
+      "vivid purple sneakers squeaked loudly on the gym floor",
+      "bouncing monkeys borrowed seven calculators from room ten",
+      "my favorite sandwich vanished mysteriously before recess",
+      "brave zebras practiced backflips beside the trophy cabinet",
+      "jazzy xylophones echoed wildly through the empty corridor",
+      "a sleepy raccoon naps peacefully inside the lost and found",
+      "eleven nimble gymnasts vaulted over a stack of textbooks",
+      "our mischievous parrot mimicked the principal on the intercom",
+      "zero zombies survived the great cafeteria broccoli blizzard"
     ]
   },
   {
@@ -585,7 +639,25 @@ export const LEVELS = [
       "Professor Owl asked, Can you finish the essay before noon?",
       "Yes! Erica, Shelby, Rosie, and William aced the campus maze!",
       "Hold the opposite Shift key for crisp, clean capital letters.",
-      "Watch out for the Espresso Imp! He zooms across the quad!"
+      "Watch out for the Espresso Imp! He zooms across the quad!",
+      "Whoa! Did someone bring a llama to Biology class again?",
+      "Excuse me, Professor! My dog literally ate my flash drive!",
+      "Quick! Grab your umbrella, because it is raining marshmallows!",
+      "Jacob, Jennifer, Ava, and Boaz sprinted past the library clock.",
+      "Wait a minute! Why is a raccoon wearing a graduation cap?",
+      "Hooray! Free waffles in the Student Union until midnight!",
+      "Hold on, did you hear that? The vending machine just burped!",
+      "June, Yuna, Thea, and Adelaide cheered from the sunny quad!",
+      "Sorry, Professor! I accidentally typed my essay in Pirate speak.",
+      "Tesca and Leona raced the Espresso Imp around the fountain!",
+      "Look out! A runaway laundry basket is rolling down the stairs!",
+      "Wait, is this Calculus, or did I wander into Pancake History?",
+      "Fantastic job! Your fingers are flying across the whole keyboard!",
+      "Seriously? Who taught the campus squirrels how to skateboard?",
+      "Oh no! My alarm clock played polka music at full volume!",
+      "Bravo! You escaped Pop-Quiz Owl with sparkling clean accuracy!",
+      "Hey there! Save me a seat near the warm cinnamon roll cart!",
+      "Incredible! Even the sleepy dorm cat applauded that sprint!"
     ]
   },
   {
@@ -732,7 +804,25 @@ export const LEVELS = [
       "Our team finished 98% of the project in just 6 days!",
       "Please check Ticket #407: the printer says 'Out of Cyan' again.",
       "Between 9:00 and 11:45, we typed 350 clean words with zero jams.",
-      "Reminder: Friday's pizza party starts at 12:15 in Suite 8B!"
+      "Reminder: Friday's pizza party starts at 12:15 in Suite 8B!",
+      "Alert #19: Printer Goblin jammed Tray 2 with 47 glitter stickers!",
+      "Can we move the 2:30 sync to 4:00? I need 15 minutes for tacos.",
+      "Budget update: $42.50 spent on 18 giant pretzels for Floor 7.",
+      "Great work! Customer smiles jumped 125% after our 9:05 launch!",
+      "Help Desk #882: Someone set the coffee pot to 900% turbo brew!",
+      "Please deliver 24 sticky notes and 3 rubber ducks to Desk 14C.",
+      "Status 100% green: 6 spreadsheets balanced before 10:45 AM!",
+      "Memo #512: The breakroom toaster now plays 80s rock at 11:00.",
+      "We shipped 75 boxes, 19 laptops, and 1 giant trophy by 5:00 PM!",
+      "Warning: Meeting Room 309 has 6 swivel chairs and 0 snacks left.",
+      "Invoice #630: 100% pure awesomeness billed at $0.00 per minute!",
+      "Quick check: Did 4 interns really build a fort on Floor 12?",
+      "Agenda for 1:15 PM: 1) Burgers, 2) Charts, 3) Escape the boss!",
+      "Ticket #901 closed in 4 minutes with 99.5% typing accuracy!",
+      "Notice: Elevator #3 only stops at Floors 2, 4, 6, and 8 today.",
+      "Our Q4 goal is 500 happy high-fives before 4:30 on Thursday!",
+      "Check Row 28, Column 7: someone typed 'MEOW' 16 times in red!",
+      "Congrats! Team 42 beat the 3:00 deadline with 17 minutes to spare!"
     ]
   },
   {
@@ -879,7 +969,25 @@ export const LEVELS = [
       "Whenever a chubby dragon smells fresh hamburgers, he forgets all about guarding his gold!",
       "Keep a calm, steady rhythm across every clause so your accuracy stays above ninety-five percent.",
       "Down the mossy corridor, three giggling goblins argued over who had the fastest keyboard.",
-      "With nimble fingers and sharp focus, you can outrun any creature hiding in the caverns."
+      "With nimble fingers and sharp focus, you can outrun any creature hiding in the caverns.",
+      "Because the treasure chest was actually a ticklish mimic, we tiptoed past with zero hesitation.",
+      "While Barnaby roasted giant marshmallows by the lava pit, our hero dashed toward the wooden gate!",
+      "Even though the dungeon bridge wobbled wildly, steady keystrokes carried our runner across safely.",
+      "Deep beneath the ancient fortress, a polite bat apologized for dropping pebbles on our helmet.",
+      "Before the stone gargoyle finished sneezing, we zoomed around the corner and grabbed three shiny coins!",
+      "Whenever you spot a tricky phrase ahead, breathe smoothly and let your fingers glide without rushing.",
+      "Inside the glowing crystal cavern, four clumsy knights tried to juggle flaming cinnamon buns!",
+      "Although the secret trapdoor looked suspicious, our brave escape artist leaped right over the lever.",
+      "A friendly slime wearing a tiny wizard hat offered us directions, then promptly forgot left from right.",
+      "Racing past the bubbling cauldron, we smelled roasted garlic, toasted cheese, and dragon-grilled burgers!",
+      "If a sleepy goblin challenges you to a riddle, simply type faster than his wobbly knees can sprint.",
+      "Through the echoing stone tunnel, sparks flew from the torches as our typing streak climbed higher!",
+      "Even the grumpiest dungeon troll paused to admire our clean rhythm and fearless keyboard footwork.",
+      "Just beyond the iron portcullis, golden light spilled across the flagstones to mark the final exit!",
+      "While two skeletons debated their favorite soup recipe, our hero slipped quietly down the side passage.",
+      "Every crisp word you type pushes the chaser farther behind until victory is completely unstoppable!",
+      "Beware the sparkly puddle near the archway, because it turns ordinary sneakers into squeaky clown shoes!",
+      "With dragon fire crackling behind us, we kept our eyes forward and blazed straight to freedom!"
     ]
   },
   {
@@ -1026,10 +1134,59 @@ export const LEVELS = [
       "Typing forty clean words per minute requires relaxed shoulders, steady breathing, and crisp focus.",
       "Although the spooky butler offered warm cocoa, we sprinted past the marble staircase without pausing.",
       "Every keystroke echoed through the gothic hall as Count Snackula tripped over his own dramatic cape!",
-      "Victory belongs to the brave escape artist who turns accuracy and rhythm into unstoppable speed!"
+      "Victory belongs to the brave escape artist who turns accuracy and rhythm into unstoppable speed!",
+      "While twelve giggly bats practiced synchronized swooping, our runner vaulted over a velvet ottoman!",
+      "Beneath the glowing purple stained-glass window, a polite vampire asked if we had extra cheddar dip.",
+      "Even when the grand grandfather clock struck midnight, our fingers never missed a single crisp letter!",
+      "Because Count Snackula forgot his sparkly slippers, he slid halfway across the polished ballroom floor.",
+      "Racing through the crimson banquet hall, we dodged floating teacups, flying napkins, and silly ghosts!",
+      "Whenever a dramatic thunderstorm rumbles outside the tower, calm focus keeps your typing streak alive.",
+      "Although the haunted portrait winked suspiciously, our fearless champion dashed straight past the gallery!",
+      "Behind the heavy velvet curtains, three tiny bats argued over whether pickles belong on midnight burgers.",
+      "With golden light pouring through the gothic exit gates, every clean word brings the Grand Victory closer!",
+      "Count Snackula declared himself the fastest typist in Transylvania, yet he still hunts and pecks with two fangs!",
+      "Across the shadowy courtyard, silver moonlight illuminated the fastest keyboard escape in castle history.",
+      "Even though the spooky chandelier swung overhead, our hero kept eyes up and typed with legendary grace!",
+      "Before the phantom organist finished his dramatic chord, we zoomed down the corridor at forty words per minute!",
+      "Never underestimate a cheerful hero who combines sharp accuracy, steady posture, and lightning-quick reflexes.",
+      "As purple mist swirled around the obsidian pillars, Count Snackula sneezed and blew out every single candle!",
+      "From the Nursery playroom all the way to Vampire Dungeon, your fingers have conquered every silly monster!",
+      "Hold your rhythm steady through the final bend, because the golden Hall of Fame trophy is right ahead!",
+      "With one last triumphant burst of clean keystrokes, we outran the castle's spookiest snack-loving boss!"
     ]
   }
 ];
+
+export const OPTIONAL_DRAGON_BOSS = {
+  id: "bonus-dragon",
+  name: "Ember the Bonus Dragon",
+  sprite: "./assets/sprites/monsters/chubby-dragon.png",
+  color: "#c53030",
+  accent: "#f5b82e",
+  pitch: 165,
+  isBoss: true,
+  isOptionalBoss: true,
+  starReward: 2,
+  caughtLabel: "DRAGON ROAST!",
+  quips: [
+    "RAWR! You found my secret lair! Outrun me for a BONUS STAR!",
+    "Double-star challenge! My tiny wings are warmed up and BLAZING fast!",
+    "Sizzle-stomp! Think you can beat a dragon 5 to 10 WPM faster than this world?!",
+    "I'm guarding a shiny bonus star AND a plate of flame-grilled hamburgers!",
+    "Whoa, a brave challenger wandered off the main path! Let's RACE!",
+    "Puff-puff! My turbo marshmallow breath is set to EXTRA SPEEDY!",
+    "Optional boss time! No pressure—just pure fiery typing glory!",
+    "Hehehe! Most heroes walk right past my cove—let's see what you've got!",
+    "My golden scales sparkle at maximum WPM! Ready, set, SPRINT!",
+    "Out-type Ember the Bonus Dragon and claim +2 STARS for the Hall of Fame!"
+  ],
+  defeatQuips: [
+    "WHOA! You actually out-typed a bonus dragon! Take both shiny stars!",
+    "Puff-puff! My fiery sneakers are smoking—that was LEGENDARY speed!",
+    "Aww, toasted marshmallows! You earned that bonus star fair and square!",
+    "Hmph! Fine, you're faster than dragon fire! I'm going back for a nap!"
+  ]
+};
 
 export const LEVEL_MAP = Object.fromEntries(LEVELS.map((l) => [l.id, l]));
 

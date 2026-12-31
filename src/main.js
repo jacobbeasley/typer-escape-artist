@@ -1,5 +1,5 @@
 import { HEROES, getHero } from "./data/heroes.js";
-import { LEVELS } from "./data/levels.js";
+import { LEVELS, OPTIONAL_DRAGON_BOSS } from "./data/levels.js";
 import { BONUS_THEMES, resolveLevelDef } from "./data/bonus-themes.js";
 import {
   loadState,
@@ -291,9 +291,11 @@ function boot() {
     const maze = getOrHydrateMaze(prof, rs.levelId);
     const rawM = maze.monsters.find((m) => m.uid === rs.monsterUid);
     if (rawM) {
-      const template = rawM.isBoss
-        ? lvl.boss
-        : lvl.monsters.find((t) => t.id === rawM.templateId) || lvl.monsters[0];
+      const template = rawM.isOptionalBoss
+        ? OPTIONAL_DRAGON_BOSS
+        : rawM.isBoss
+          ? lvl.boss
+          : lvl.monsters.find((t) => t.id === rawM.templateId) || lvl.monsters[0];
       const monsterObj = { ...rawM, wpm: rs.monsterWpm || rawM.wpm, template };
       mount(renderChaseScreen, rs.levelId, monsterObj, rs.openingQuip || template.quips[0]);
       showToast("✓ Resumed your chase!");

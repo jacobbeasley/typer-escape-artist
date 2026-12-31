@@ -3,6 +3,9 @@
  * Tiles: 0 = floor, 1 = wall, 2 = exit, 3 = decorative prop (solid)
  */
 
+import { OPTIONAL_DRAGON_BOSS } from "./data/levels.js";
+import { computeOptionalDragonWpm } from "./typing-engine.js";
+
 export function mulberry32(seed) {
   let a = (Number(seed) || 1) >>> 0;
   return function next() {
@@ -258,7 +261,7 @@ export function generateLevelMaze(levelDef, profileSeed) {
     }
   }
 
-  return {
+  const maze = {
     levelId: levelDef.id,
     w,
     h,
@@ -268,4 +271,109 @@ export function generateLevelMaze(levelDef, profileSeed) {
     monsters,
     props
   };
+
+  ensureOptionalDragon(maze, levelDef, profileSeed);
+  return maze;
+}
+
+function isReachableWithoutTile(grid, w, h, start, exit, blockX, blockY) {
+  const blockIdx = blockY * w + blockX;
+  const startIdx = start.y * w + start.x;
+  const exitIdx = exit.y * w + exit.x;
+  if (blockIdx === startIdx || blockIdx === exitIdx) return false;
+  const visited = new Uint8Array(w * h);
+  visited[startIdx] = 1;
+  const q = [startIdx];
+  let head = 0;
+  while (head < q.length) {
+    const cur = q[head++];
+    if (cur === exitIdx) return true;
+    const cx = cur % w;
+    const cy = (cur / w) | 0;
+    for (const [dx, dy] of DIRS) {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      if (!isWalkable(grid, w, h, nx, ny)) continue;
+      const nIdx = ny * w + nx;
+      if (nIdx === blockIdx || visited[nIdx]) continue;
+      visited[nIdx] = 1;
+      q.push(nIdx);
+    }
+  }
+  return false;
+}
+
+/**
+ * Places an optional bonus dragon boss off the required start->exit path so players
+ * can easily walk around it, or seek it out for a +5..10 WPM challenge & bonus star.
+ */
+export function ensureOptionalDragon(maze, levelDef, profileSeed = 1337) {
+  if (!maze || !Array.isArray(maze.grid) || !Array.isArray(maze.monsters)) return maze;
+  if (maze.monsters.some((m) => m.isOptionalBoss)) return maze;
+
+  const { grid, w, h, start, exit } = maze;
+  const usedTiles = new Set([`${start.x},${start.y}`, `${exit.x},${exit.y}`]);
+  for (const m of maze.monsters) {
+    usedTiles.add(`${m.x},${m.y}`);
+  }
+
+  const dist = bfsDistances(grid, w, h, start.x, start.y);
+  const mainPath = findPath(grid, w, h, start.x, start.y, exit.x, exit.y) || [];
+  const mainPathPts = [start, ...mainPath];
+  const mainPathSet = new Set(mainPathPts.map((p) => `${p.x},${p.y}`));
+
+  const candidates = [];
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      if (grid[y * w + x] !== 0) continue;
+      const key = `${x},${y}`;
+      if (usedTiles.has(key) || mainPathSet.has(key)) continue;
+      const dStart = dist[y * w + x];
+      if (dStart < 3) continue;
+      const manStart = Math.abs(x - start.x) + Math.abs(y - start.y);
+      const manExit = Math.abs(x - exit.x) + Math.abs(y - exit.y);
+      if (manStart < 2 || manExit < 2) continue;
+      if (!isReachableWithoutTile(grid, w, h, start, exit, x, y)) continue;
+
+      let openNeighbors = 0;
+      for (const [dx, dy] of DIRS) {
+        if (isWalkable(grid, w, h, x + dx, y + dy)) openNeighbors++;
+      }
+      let minDistToPath = Infinity;
+      for (const p of mainPathPts) {
+        const md = Math.abs(x - p.x) + Math.abs(y - p.y);
+        if (md < minDistToPath) minDistToPath = md;
+      }
+      candidates.push({ x, y, openNeighbors, minDistToPath, dStart });
+    }
+  }
+
+  if (candidates.length === 0) return maze;
+
+  const rand = mulberry32(hashSeed(profileSeed, `${levelDef.id}_dragon`));
+  // Prefer dead-end side alcoves at least 2 tiles away from the main path so players never bump into it by accident
+  const scored = candidates.map((c) => {
+    const clearBuffer = c.minDistToPath >= 2 ? 100 : 0;
+    const alcoveBonus = c.openNeighbors === 1 ? 40 : c.openNeighbors === 2 ? 10 : 0;
+    const distScore = Math.min(12, c.minDistToPath) * 3;
+    return { ...c, score: clearBuffer + alcoveBonus + distScore + rand() * 4 };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  const chosen = scored[0];
+
+  maze.monsters.push({
+    uid: `${levelDef.id}_dragon`,
+    templateId: OPTIONAL_DRAGON_BOSS.id,
+    name: OPTIONAL_DRAGON_BOSS.name,
+    isBoss: true,
+    isOptionalBoss: true,
+    starReward: OPTIONAL_DRAGON_BOSS.starReward || 2,
+    wpm: computeOptionalDragonWpm(levelDef),
+    x: chosen.x,
+    y: chosen.y,
+    homeX: chosen.x,
+    homeY: chosen.y
+  });
+
+  return maze;
 }

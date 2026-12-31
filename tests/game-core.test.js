@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { LEVELS } from "../src/data/levels.js";
+import { LEVELS, OPTIONAL_DRAGON_BOSS } from "../src/data/levels.js";
 import { BONUS_THEMES, createBonusLevelDef, resolveLevelDef } from "../src/data/bonus-themes.js";
 import { HEROES, FEATURED_HEROES, EXTRA_HEROES } from "../src/data/heroes.js";
 import { generateLevelMaze, bfsDistances, findPath } from "../src/maze-gen.js";
-import { computeRaceState, computeMetrics, resolveTargetKey, computeLevelStars, computeEncounterWpm } from "../src/typing-engine.js";
+import { computeRaceState, computeMetrics, resolveTargetKey, computeLevelStars, computeEncounterWpm, computeOptionalDragonWpm } from "../src/typing-engine.js";
 import {
   createProfile,
   loadState,
@@ -230,4 +230,72 @@ test("same-origin PWA isolation: unique manifest.id and prefix-scoped SW cache c
   const sw = fs.readFileSync("sw.js", "utf8");
   assert.ok(sw.includes('CACHE_PREFIX = "tea-pwa-"'), "sw.js must scope cleanup to tea-pwa-");
   assert.ok(sw.includes("k.startsWith(CACHE_PREFIX)"), "sw.js must not wipe sibling game caches");
+});
+
+test("every level spawns an optional bonus dragon off the required maze path at +5..10 WPM for +2 stars", () => {
+  assert.ok(Array.isArray(OPTIONAL_DRAGON_BOSS.quips) && OPTIONAL_DRAGON_BOSS.quips.length >= 10);
+  assert.ok(Array.isArray(OPTIONAL_DRAGON_BOSS.defeatQuips) && OPTIONAL_DRAGON_BOSS.defeatQuips.length >= 4);
+
+  const seeds = [101, 4242, 999991];
+  for (const seed of seeds) {
+    const allLevels = [...LEVELS, createBonusLevelDef(8, seed), createBonusLevelDef(12, seed)];
+    for (const lvl of allLevels) {
+      const maze = generateLevelMaze(lvl, seed);
+      const dragon = maze.monsters.find((m) => m.isOptionalBoss);
+      assert.ok(dragon, `Missing optional dragon in ${lvl.id} (seed ${seed})`);
+      assert.equal(dragon.starReward, 2);
+
+      // Speed is strictly 5-10 WPM above current level's bossWpm
+      const diff = dragon.wpm - lvl.bossWpm;
+      assert.ok(diff >= 5 && diff <= 10, `Dragon WPM ${dragon.wpm} should be 5-10 above ${lvl.bossWpm} in ${lvl.id}`);
+      assert.equal(computeEncounterWpm(lvl, 0, true, true), computeOptionalDragonWpm(lvl));
+
+      // Dragon is NOT on the shortest start -> exit path
+      const mainPath = findPath(maze.grid, maze.w, maze.h, maze.start.x, maze.start.y, maze.exit.x, maze.exit.y);
+      const onMainPath = mainPath.some((p) => p.x === dragon.x && p.y === dragon.y);
+      assert.equal(onMainPath, false, `Dragon placed on main path in ${lvl.id} (seed ${seed})`);
+
+      // Blocking the dragon's tile still leaves exit reachable from start (easy to walk around)
+      const blockedGrid = maze.grid.slice();
+      blockedGrid[dragon.y * maze.w + dragon.x] = 1;
+      const bypassPath = findPath(blockedGrid, maze.w, maze.h, maze.start.x, maze.start.y, maze.exit.x, maze.exit.y);
+      assert.ok(Array.isArray(bypassPath) && bypassPath.length > 0, `Exit blocked by dragon in ${lvl.id} (seed ${seed})`);
+    }
+  }
+});
+
+test("all levels and bonus themes have rich, unique, key-compliant, typeable ASCII prompts", () => {
+  const HOME_ROW = /^[asdfghjkl; ]+$/;
+  const HOME_TOP_ROW = /^[asdfghjklqwertyuiop ]+$/;
+  const LOWER_ALPHA = /^[a-z ]+$/;
+  const PRINTABLE_ASCII = /^[\x20-\x7E]+$/;
+
+  for (const lvl of LEVELS) {
+    assert.ok(Array.isArray(lvl.prompts) && lvl.prompts.length >= 24, `${lvl.id} should have >= 24 prompts, got ${lvl.prompts?.length}`);
+    const unique = new Set(lvl.prompts);
+    assert.equal(unique.size, lvl.prompts.length, `Duplicate prompts found in ${lvl.id}`);
+    for (const p of lvl.prompts) {
+      assert.ok(PRINTABLE_ASCII.test(p), `Non-ASCII character in ${lvl.id}: ${p}`);
+      if (lvl.id === "nursery") {
+        assert.ok(HOME_ROW.test(p), `Lv.1 Nursery prompt has non-home-row char: "${p}"`);
+      } else if (lvl.id === "elementary") {
+        assert.ok(HOME_TOP_ROW.test(p), `Lv.2 Elementary prompt has bottom-row or invalid char: "${p}"`);
+      } else if (lvl.id === "highschool") {
+        assert.ok(LOWER_ALPHA.test(p), `Lv.3 High School prompt should be lowercase a-z: "${p}"`);
+      } else if (lvl.id === "college") {
+        assert.ok(/[A-Z]/.test(p) && /[.,!?]/.test(p), `Lv.4 College prompt should include capitals & punctuation: "${p}"`);
+      } else if (lvl.id === "workplace") {
+        assert.ok(/[0-9]/.test(p), `Lv.5 Workplace prompt should include numbers: "${p}"`);
+      }
+    }
+  }
+
+  for (const theme of BONUS_THEMES) {
+    assert.ok(Array.isArray(theme.prompts) && theme.prompts.length >= 10, `Bonus theme ${theme.themeId} should have >= 10 prompts`);
+    const unique = new Set(theme.prompts);
+    assert.equal(unique.size, theme.prompts.length, `Duplicate prompts found in bonus theme ${theme.themeId}`);
+    for (const p of theme.prompts) {
+      assert.ok(PRINTABLE_ASCII.test(p), `Non-ASCII character in bonus theme ${theme.themeId}: ${p}`);
+    }
+  }
 });

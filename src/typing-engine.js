@@ -55,7 +55,16 @@ export function computeMetrics(correctChars, errorCount, elapsedSec) {
   };
 }
 
-export function computeEncounterWpm(levelDef, encounterIndex, isBoss = false) {
+export function computeOptionalDragonWpm(levelDef) {
+  const boss = Math.max(3, Number(levelDef?.bossWpm) || 6);
+  const num = Math.max(1, Number(levelDef?.number) || 1);
+  // 5 WPM above Lv.1, scaling smoothly up to +10 WPM on Lv.6+
+  const extra = Math.min(10, Math.max(5, 4 + num));
+  return boss + extra;
+}
+
+export function computeEncounterWpm(levelDef, encounterIndex, isBoss = false, isOptionalBoss = false) {
+  if (isOptionalBoss) return computeOptionalDragonWpm(levelDef);
   const base = Math.max(1, Number(levelDef?.baseWpm) || 3);
   const boss = Math.max(base, Number(levelDef?.bossWpm) || base + 3);
   if (isBoss) return boss;

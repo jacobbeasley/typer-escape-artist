@@ -14,6 +14,28 @@ function esc(s) {
     .replace(/"/g, "&quot;");
 }
 
+// Per-level shuffled prompt bags so players cycle through every phrase before any repeat
+const promptBags = new Map();
+
+function pickNextPrompt(levelId, prompts, avoidText = "") {
+  const pool = Array.isArray(prompts) && prompts.length > 0 ? prompts : ["fall sad lad dad all"];
+  if (pool.length === 1) return pool[0];
+  let bag = promptBags.get(levelId);
+  if (!bag || bag.length === 0) {
+    bag = pool.slice();
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    // Avoid immediate back-to-back repeat across bag boundary
+    if (avoidText && bag[bag.length - 1] === avoidText && bag.length > 1) {
+      [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+    }
+    promptBags.set(levelId, bag);
+  }
+  return bag.pop();
+}
+
 export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip) {
   const profile = ctx.getActiveProfile();
   if (!profile) {
@@ -23,12 +45,13 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
   const level = resolveLevelDef(levelId, profile.seed);
   const hero = getHero(profile.heroId);
   const tpl = monsterObj.template;
+  const starReward = Math.max(1, Number(monsterObj.starReward) || (monsterObj.isOptionalBoss ? 2 : 1));
 
   // Play chase or boss BGM
   gameAudio.playBgm(monsterObj.isBoss ? "./assets/music/boss.mp3" : "./assets/music/chase.mp3");
 
   const prompts = level.prompts || ["fall sad lad dad all"];
-  let passage = prompts[Math.floor(Math.random() * prompts.length)];
+  let passage = pickNextPrompt(level.id, prompts);
   let cursor = 0;
   let errorCount = 0;
   let streak = 0;
@@ -49,7 +72,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
     rootEl.innerHTML = `
       <div class="hud-bar">
         <div class="hud-group">
-          <span class="hud-title">${monsterObj.isBoss ? "👑" : "👾"} CHASER: ${esc(monsterObj.name.toUpperCase())} · ${monsterObj.wpm} WPM</span>
+          <span class="hud-title">${monsterObj.isOptionalBoss ? "🐉 BONUS BOSS" : monsterObj.isBoss ? "👑 CHASER" : "👾 CHASER"}: ${esc(monsterObj.name.toUpperCase())} · ${monsterObj.wpm} WPM</span>
         </div>
         <div class="hud-group">
           <span class="hud-pill" id="hudDist">DIST: 1.7m</span>
@@ -74,7 +97,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
         <span id="statWpm">SPEED: 0 WPM</span>
         <span id="statAcc">ACCURACY: 100%</span>
         <span id="statProg">PROGRESS: 0%</span>
-        <span id="statStreak">STREAK: 0 · ★ REWARD: +1 STAR</span>
+        <span id="statStreak">STREAK: 0 · ★ REWARD: +${starReward} ${starReward === 1 ? "STAR" : "BONUS STARS"}</span>
       </div>
 
       <div class="pixel-panel kb-wrap${showKb ? "" : " auto-hide-mobile"}" id="kbWrap" ${showKb ? "" : "hidden"}>
@@ -134,7 +157,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
     statWpm.textContent = `SPEED: ${m.netWpm} WPM`;
     statAcc.textContent = `ACCURACY: ${m.accuracyPercent}%`;
     statProg.textContent = `PROGRESS: ${pct}%`;
-    statStreak.textContent = `STREAK: ${streak} · ★ REWARD: +1 STAR`;
+    statStreak.textContent = `STREAK: ${streak} · ★ REWARD: +${starReward} ${starReward === 1 ? "STAR" : "BONUS STARS"}`;
   }
 
   function drawChaseScene(ts) {
@@ -312,7 +335,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
         const lv = p.levels[level.id];
         if (!lv.clearedMonsterIds.includes(monsterObj.uid)) {
           lv.clearedMonsterIds.push(monsterObj.uid);
-          lv.monsterStars = (lv.monsterStars || 0) + 1;
+          lv.monsterStars = (lv.monsterStars || 0) + starReward;
         }
         lv.bestWpm = Math.max(lv.bestWpm || 0, m.netWpm);
         lv.bestAcc = Math.max(lv.bestAcc || 0, m.accuracyPercent);
@@ -322,23 +345,27 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
       const updated = ctx.getActiveProfile();
       newTotalStars = updated.totalStars;
 
-      // Launch flying star from right side of chase canvas up to HUD star counter!
+      // Launch flying star(s) from right side of chase canvas up to HUD star counter!
       const cRect = canvas.getBoundingClientRect();
-      const fromRect = { left: cRect.right - 90, top: cRect.top + 30, width: 32, height: 32 };
-      launchFlyingStar(fromRect, hudStarCounter, () => {
-        if (hudStarCounter) hudStarCounter.textContent = `★ ${newTotalStars}`;
-      });
+      for (let s = 0; s < starReward; s++) {
+        const fromRect = { left: cRect.right - 90 - s * 22, top: cRect.top + 30, width: 32, height: 32 };
+        setTimeout(() => {
+          launchFlyingStar(fromRect, hudStarCounter, () => {
+            if (hudStarCounter) hudStarCounter.textContent = `★ ${newTotalStars}`;
+          });
+        }, s * 160);
+      }
 
       const defeatQuip = tpl.defeatQuips[Math.floor(Math.random() * tpl.defeatQuips.length)];
       modalRoot.innerHTML = `
         <div class="modal-backdrop">
           <div class="modal-card" style="text-align:center;">
-            <h2 style="font-family:var(--font-mono);color:var(--teal-dark);margin:0 0 8px;">★ YOU ESCAPED! ★</h2>
+            <h2 style="font-family:var(--font-mono);color:var(--teal-dark);margin:0 0 8px;">${monsterObj.isOptionalBoss ? "🐉 BONUS DRAGON ESCAPED! ★" : "★ YOU ESCAPED! ★"}</h2>
             <p style="font-family:var(--font-mono);font-size:14px;margin:0 0 10px;">
               <strong>${esc(monsterObj.name)}:</strong> "${esc(defeatQuip)}"
             </p>
             <div class="pixel-panel-soft" style="padding:10px;font-family:var(--font-mono);font-size:13px;font-weight:800;">
-              SPEED: ${m.netWpm} WPM · ACCURACY: ${m.accuracyPercent}% · +1 ★ STAR!
+              SPEED: ${m.netWpm} WPM · ACCURACY: ${m.accuracyPercent}% · +${starReward} ★ ${starReward > 1 ? "BONUS STARS!" : "STAR!"}
             </div>
             <div class="modal-actions" style="justify-content:center;">
               <button type="button" class="btn btn-primary" id="btnBackToMaze" style="font-size:14px;">
@@ -448,7 +475,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
   }
 
   function resetChase() {
-    passage = prompts[Math.floor(Math.random() * prompts.length)];
+    passage = pickNextPrompt(level.id, prompts, passage);
     cursor = 0;
     errorCount = 0;
     streak = 0;

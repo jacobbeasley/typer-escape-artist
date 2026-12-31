@@ -39,8 +39,11 @@ export function renderWorldMapScreen(rootEl, ctx) {
     const selLvl = allWorlds.find((l) => l.id === selectedId) || LEVELS[0];
     const selData = prof.levels[selLvl.id];
     const selMaze = getOrHydrateMaze(prof, selLvl.id);
-    const cleared = selData?.clearedMonsterIds?.length || 0;
-    const totalM = selMaze.monsters.length;
+    const selRequired = selMaze.monsters.filter((m) => !m.isOptionalBoss);
+    const selClearedSet = new Set(selData?.clearedMonsterIds || []);
+    const cleared = selRequired.filter((m) => selClearedSet.has(m.uid)).length;
+    const totalM = selRequired.length;
+    const selDragonCleared = selMaze.monsters.some((m) => m.isOptionalBoss && selClearedSet.has(m.uid));
     const earnedTotal = (selData?.monsterStars || 0) + (selData?.levelStars || 0);
 
     rootEl.innerHTML = `
@@ -72,7 +75,8 @@ export function renderWorldMapScreen(rootEl, ctx) {
             const ld = prof.levels[lvl.id];
             const unlocked = Boolean(ld?.unlocked);
             const isSel = lvl.id === selectedId;
-            const c = ld?.clearedMonsterIds?.length || 0;
+            const c = (ld?.clearedMonsterIds || []).filter((uid) => !uid.endsWith("_dragon")).length;
+            const dCleared = (ld?.clearedMonsterIds || []).some((uid) => uid.endsWith("_dragon"));
             const t = lvl.monsterCount;
             const lvStars = ld?.levelStars || 0;
             const starStr = unlocked ? "★".repeat(lvStars) + "☆".repeat(3 - lvStars) : "🔒 Locked";
@@ -82,7 +86,7 @@ export function renderWorldMapScreen(rootEl, ctx) {
                 <div class="world-name">${esc(lvl.name)}</div>
                 <div class="world-meta">${esc(lvl.focus)}</div>
                 <div class="world-meta" style="margin-top:6px;font-family:var(--font-mono);font-weight:800;">
-                  ${starStr} · ${c}/${t} Monsters
+                  ${starStr} · ${c}/${t} Monsters${dCleared ? " · 🐉" : ""}
                 </div>
               </div>
             `;
@@ -98,7 +102,7 @@ export function renderWorldMapScreen(rootEl, ctx) {
               Focus: <strong>${esc(selLvl.focus)}</strong> · Target: <strong>${selLvl.wpmRange}</strong> · Maze: <strong>${selLvl.mazeW}×${selLvl.mazeH}</strong>
             </div>
             <div style="font-size:12.5px;color:var(--ink-muted);margin-top:3px;">
-              Monsters Escaped: <strong>${cleared}/${totalM}</strong> · Level Stars Earned: <strong>★ ${earnedTotal}</strong> · Best Speed: <strong>${selData?.bestWpm || 0} WPM</strong>
+              Monsters Escaped: <strong>${cleared}/${totalM}</strong>${selDragonCleared ? ` · <strong>🐉 Bonus Dragon ✓</strong>` : ""} · Level Stars Earned: <strong>★ ${earnedTotal}</strong> · Best Speed: <strong>${selData?.bestWpm || 0} WPM</strong>
             </div>
           </div>
           <div class="hud-group">

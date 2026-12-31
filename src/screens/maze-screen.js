@@ -1,4 +1,4 @@
-import { LEVELS } from "../data/levels.js";
+import { LEVELS, OPTIONAL_DRAGON_BOSS } from "../data/levels.js";
 import { resolveLevelDef } from "../data/bonus-themes.js";
 import { getHero } from "../data/heroes.js";
 import { gameAudio } from "../audio.js";
@@ -50,9 +50,11 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
   const activeMonsters = maze.monsters
     .filter((m) => !clearedSet.has(m.uid))
     .map((m) => {
-      const template = m.isBoss
-        ? level.boss
-        : level.monsters.find((t) => t.id === m.templateId) || level.monsters[0];
+      const template = m.isOptionalBoss
+        ? OPTIONAL_DRAGON_BOSS
+        : m.isBoss
+          ? level.boss
+          : level.monsters.find((t) => t.id === m.templateId) || level.monsters[0];
       return {
         ...m,
         template,
@@ -118,8 +120,11 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     const state = ctx.getState();
     const prof = ctx.getActiveProfile();
     const heartsStr = "❤️".repeat(Math.max(0, prof.hearts ?? MAX_HEARTS)) || "💔";
-    const cleared = clearedSet.size;
-    const totalM = maze.monsters.length;
+    const requiredMonsters = maze.monsters.filter((m) => !m.isOptionalBoss);
+    const cleared = requiredMonsters.filter((m) => clearedSet.has(m.uid)).length;
+    const totalM = requiredMonsters.length;
+    const dragonMonster = maze.monsters.find((m) => m.isOptionalBoss);
+    const dragonCleared = Boolean(dragonMonster && clearedSet.has(dragonMonster.uid));
     const sfxLabel = state.settings.sfxMuted ? "🔇" : "🔊";
     const bgmLabel = state.settings.bgmEnabled ? "🎵ON" : "🎵OFF";
     const isTouch = typeof window !== "undefined" && (window.innerWidth <= 840 || "ontouchstart" in window);
@@ -134,6 +139,7 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
         </div>
         <div class="hud-group">
           <span class="hud-pill" title="Monsters Escaped">👾 ${cleared}/${totalM}</span>
+          ${dragonMonster ? `<span class="hud-pill" title="${dragonCleared ? "Optional Bonus Dragon Defeated!" : "Optional Bonus Dragon (+2 ★) hiding off the main path"}">🐉 ${dragonCleared ? "✓" : "+2★"}</span>` : ""}
           <span class="hud-pill hud-hearts-pill" title="Hearts">${heartsStr}</span>
           <span class="hud-pill hud-star-pill" id="hudStarCounter">★ ${prof.totalStars}</span>
           <button type="button" class="btn btn-icon" id="btnMazeSfx">${sfxLabel}</button>
@@ -331,7 +337,13 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     gameAudio.playAlert();
 
     // Progressive encounter difficulty: 1st encounter on this level is gentler (baseWpm), ramping up each escape!
-    const progressiveWpm = computeEncounterWpm(level, clearedSet.size, Boolean(monsterObj.isBoss));
+    const clearedRegularCount = maze.monsters.filter((m) => !m.isBoss && !m.isOptionalBoss && clearedSet.has(m.uid)).length;
+    const progressiveWpm = computeEncounterWpm(
+      level,
+      clearedRegularCount,
+      Boolean(monsterObj.isBoss),
+      Boolean(monsterObj.isOptionalBoss)
+    );
     const encounterMonster = { ...monsterObj, wpm: progressiveWpm };
     const tpl = encounterMonster.template;
     const quip = tpl.quips[Math.floor(Math.random() * tpl.quips.length)];
@@ -345,8 +357,8 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
             <canvas id="dlgPortrait" class="dialogue-portrait" width="88" height="88"></canvas>
             <div style="flex:1;">
               <div class="dialogue-speaker">
-                ${encounterMonster.isBoss ? "👑 BOSS: " : "👾 "}${esc(encounterMonster.name)}
-                <span style="font-size:12px;color:var(--coral);">(${encounterMonster.wpm} WPM)</span>
+                ${encounterMonster.isOptionalBoss ? "🐉 OPTIONAL BOSS: " : encounterMonster.isBoss ? "👑 BOSS: " : "👾 "}${esc(encounterMonster.name)}
+                <span style="font-size:12px;color:var(--coral);">(${encounterMonster.wpm} WPM${encounterMonster.isOptionalBoss ? " · +2 ★ BONUS!" : ""})</span>
               </div>
               <div class="dialogue-text" id="dlgText"></div>
             </div>
@@ -407,8 +419,10 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     gameAudio.playLevelComplete();
     launchConfettiShower(48);
 
-    const clearedCount = clearedSet.size;
-    const totalM = maze.monsters.length;
+    const requiredMonsters = maze.monsters.filter((m) => !m.isOptionalBoss);
+    const clearedCount = requiredMonsters.filter((m) => clearedSet.has(m.uid)).length;
+    const totalM = requiredMonsters.length;
+    const dragonCleared = maze.monsters.some((m) => m.isOptionalBoss && clearedSet.has(m.uid));
     const bestAcc = levelState.bestAcc || 95;
     const bonusStars = computeLevelStars(clearedCount, totalM, bestAcc);
     const isLevel7Finale = level.id === "vampire";
@@ -459,7 +473,7 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
             <span class="big-star" id="bs3">★</span>
           </div>
           <p style="font-size:13.5px;color:var(--ink-muted);margin:6px 0 12px;">
-            Monsters Escaped: <strong>${clearedCount}/${totalM}</strong> · Total Profile Stars: <strong>★ ${updatedProfile.totalStars}</strong>
+            Monsters Escaped: <strong>${clearedCount}/${totalM}</strong>${dragonCleared ? ` · <strong>🐉 Bonus Dragon Defeated!</strong>` : ""} · Total Profile Stars: <strong>★ ${updatedProfile.totalStars}</strong>
             ${clearedCount < totalM ? `<br/><em>Tip: Clear every monster in each maze to maximize Stars for the Hall of Fame!</em>` : `<br/><strong>PERFECT CLEAR! Every monster outrun!</strong>`}
           </p>
           <div class="modal-actions" style="justify-content:center;">
@@ -677,25 +691,38 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     for (const m of activeMonsters) {
       const mx = ox + (m.fx + 0.5) * TILE;
       const my = oy + (m.fy + 0.85) * TILE;
-      drawMonsterSprite(gctx, m.template, mx, my, m.isBoss ? TILE * 1.15 : TILE * 0.95, {
+      drawMonsterSprite(gctx, m.template, mx, my, m.isOptionalBoss ? TILE * 1.2 : m.isBoss ? TILE * 1.15 : TILE * 0.95, {
         time: t,
         facing: m.facing
       });
-      // Cute "!" alert bubble if player is within 3 tiles
+      // Cute "!" alert bubble if player is within 3 tiles (bosses always show their badge)
       const d = Math.hypot(m.fx - player.x, m.fy - player.y);
-      if (d < 3.2 || m.isBoss) {
+      if (d < 3.2 || m.isBoss || m.isOptionalBoss) {
         const bx = mx;
-        const by = my - TILE * 1.05;
-        gctx.fillStyle = m.isBoss ? "#ffd94a" : "#ffffff";
-        gctx.strokeStyle = "#1b2a4a";
-        gctx.lineWidth = 2;
-        gctx.fillRect(bx - 10, by - 14, 20, 16);
-        gctx.strokeRect(bx - 10, by - 14, 20, 16);
-        gctx.fillStyle = m.isBoss ? "#9b1c1c" : "#e55365";
-        gctx.font = "bold 12px ui-monospace, monospace";
-        gctx.textAlign = "center";
-        gctx.textBaseline = "middle";
-        gctx.fillText(m.isBoss ? "★" : "!", bx, by - 5);
+        const by = my - TILE * 1.08;
+        if (m.isOptionalBoss) {
+          gctx.fillStyle = "#c53030";
+          gctx.strokeStyle = "#ffd94a";
+          gctx.lineWidth = 2;
+          gctx.fillRect(bx - 16, by - 14, 32, 16);
+          gctx.strokeRect(bx - 16, by - 14, 32, 16);
+          gctx.fillStyle = "#ffd94a";
+          gctx.font = "bold 11px ui-monospace, monospace";
+          gctx.textAlign = "center";
+          gctx.textBaseline = "middle";
+          gctx.fillText("★2", bx, by - 5);
+        } else {
+          gctx.fillStyle = m.isBoss ? "#ffd94a" : "#ffffff";
+          gctx.strokeStyle = "#1b2a4a";
+          gctx.lineWidth = 2;
+          gctx.fillRect(bx - 10, by - 14, 20, 16);
+          gctx.strokeRect(bx - 10, by - 14, 20, 16);
+          gctx.fillStyle = m.isBoss ? "#9b1c1c" : "#e55365";
+          gctx.font = "bold 12px ui-monospace, monospace";
+          gctx.textAlign = "center";
+          gctx.textBaseline = "middle";
+          gctx.fillText(m.isBoss ? "★" : "!", bx, by - 5);
+        }
       }
     }
 
@@ -752,7 +779,7 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     // Monsters on minimap (if explored)
     for (const m of activeMonsters) {
       if (exploredSet.has(`${Math.round(m.fx)},${Math.round(m.fy)}`)) {
-        gctx.fillStyle = m.isBoss ? "#f59e0b" : "#ef4444";
+        gctx.fillStyle = m.isOptionalBoss ? "#f97316" : m.isBoss ? "#f59e0b" : "#ef4444";
         gctx.fillRect(mx + m.fx * scale - 1, my + m.fy * scale - 1, scale + 2, scale + 2);
       }
     }

@@ -1,6 +1,6 @@
 import { LEVELS } from "./data/levels.js";
 import { createBonusLevelDef, resolveLevelDef } from "./data/bonus-themes.js";
-import { generateLevelMaze } from "./maze-gen.js";
+import { generateLevelMaze, ensureOptionalDragon } from "./maze-gen.js";
 
 export const STORAGE_KEY = "tea_game_state_v1";
 export const MAX_HEARTS = 3;
@@ -121,7 +121,10 @@ export function ensureBonusLevel(profile, levelNumber) {
 export function getOrHydrateMaze(profile, levelId) {
   const def = resolveLevelDef(levelId, profile.seed);
   const lv = profile.levels?.[def.id];
-  if (lv && lv.maze && Array.isArray(lv.maze.grid)) return lv.maze;
+  if (lv && lv.maze && Array.isArray(lv.maze.grid)) {
+    ensureOptionalDragon(lv.maze, def, profile.seed);
+    return lv.maze;
+  }
   return generateLevelMaze(def, profile.seed);
 }
 

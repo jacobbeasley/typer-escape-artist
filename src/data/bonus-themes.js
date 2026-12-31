@@ -85,7 +85,19 @@ export const BONUS_THEMES = [
         "Croak-a-doodle-groove! Nobody out-dances DJ Funky Frog!"
       ]),
       defeatQuips: makeDefeatQuips("DJ Funky Frog", "My record scratched right at the chorus")
-    }
+    },
+    prompts: [
+      "Dancing under the sparkling disco ball, our fearless typist zoomed past every groovy monster at 100% speed!",
+      "Boogie Bear's glittery platform boots squeaked across the neon dance floor while our fingers flew without a pause!",
+      "DJ Funky Frog spun 78 groovy vinyl records, yet nobody could match our lightning-fast keyboard rhythm!",
+      "Watch out for the Disco-Ball Mimic! Four hundred tiny mirrors flashed as we sprinted past the velvet rope!",
+      "Roller-Skate Ghost attempted a triple spin near the snack bar, sending 14 glittery cupcakes tumbling into the air!",
+      "Under rainbow spotlights and funky basslines, clean accuracy turned every tricky word into pure dance-floor magic!",
+      "Can you type faster than a funky frog wearing oversized gold headphones and neon green sunglasses?",
+      "Between the mirrored pillars and glowing tiles, our escape artist moonwalked straight toward the golden exit!",
+      "Even when the disco smoke machine puffed out cotton-candy clouds, our steady posture kept the streak alive!",
+      "Hit every key on the beat, keep your eyes two words ahead, and boogie right into the Grand Hall of Fame!"
+    ]
   },
   {
     themeId: "apartment",
@@ -135,7 +147,19 @@ export const BONUS_THEMES = [
         "Keys rattling at top speed—show me your fastest typing!"
       ]),
       defeatQuips: makeDefeatQuips("Speedy Superintendent", "I dropped my 247 keys everywhere")
-    }
+    },
+    prompts: [
+      "Wait a second! Who left 14 fluffy bunny slippers and a giant stack of pancakes outside Apartment 4B?",
+      "Hallway Vacuum roared down the carpeted corridor at full suction while our hero vaulted over a laundry basket!",
+      "Speedy Superintendent jingled all 247 brass keys, racing our fearless typist straight toward the lobby elevator!",
+      "Couch-Cushion Slime bounced past the mailboxes with 37 cents, two lost remotes, and a crispy pretzel in tow!",
+      "Never try to outrun a turbocharged vacuum cleaner without keeping both hands floating cleanly on the home row!",
+      "Between Floor 3 and Floor 9, three giggly neighbors cheered from their doorways as our WPM climbed sky-high!",
+      "Slipper Gremlin tried to hide behind a potted fern, then accidentally tripped over his own fuzzy pink ears!",
+      "Although the elevator played cheesy polka music, our sharp accuracy carried us down the stairwell in record time!",
+      "From the noisy washing machines to the sunny rooftop garden, every clean keystroke brought freedom closer!",
+      "Even when the hallway vacuum and the slipper gremlin teamed up, steady rhythm carried our hero to victory!"
+    ]
   },
   {
     themeId: "airport",
@@ -185,7 +209,19 @@ export const BONUS_THEMES = [
         "Jet engines roaring! Let's see if you can outrun the runway!"
       ]),
       defeatQuips: makeDefeatQuips("Captain Turbo Jet", "Air traffic control put me in a holding pattern")
-    }
+    },
+    prompts: [
+      "Wait a second! Who left 17 runaway suitcases, 3 giant pretzels, and a rubber ducky on Carousel #4?",
+      "Final boarding call at Gate B42! Runaway Suitcase zoomed down the moving walkway with zero brakes!",
+      "Pretzel Seagull swooped past the gift shop, squawking loudly for warm cinnamon twists and crispy french fries!",
+      "Captain Turbo Jet adjusted his shiny aviator sunglasses and announced a supersonic typing sprint down Terminal C!",
+      "Luggage-Tag Imp accidentally hopped onto the backwards escalator while our hero blazed past security in 12 seconds!",
+      "Cleared for takeoff! Relax your shoulders, look ahead, and let your fingers cruise smoothly at eighty WPM!",
+      "Across the polished terminal floor, sparkling runway lights flashed outside as our typing streak hit a new record!",
+      "Excuse me, Control Tower! We have an unidentified hero typing faster than a commercial airliner at Gate 9!",
+      "Dodging rolling duffel bags and sleepy travelers, we sprinted past the coffee kiosk without a single typo!",
+      "Fasten your seatbelts and keep your accuracy crisp, because this high-altitude escape is heading for gold!"
+    ]
   },
   {
     themeId: "mall",
@@ -235,7 +271,19 @@ export const BONUS_THEMES = [
         "Express lane checkout! Can your fingers beat my chrome bumper?!"
       ]),
       defeatQuips: makeDefeatQuips("Mega Shopping Cart", "My wobbly front wheel started squeaking again")
-    }
+    },
+    prompts: [
+      "Across the neon mall atrium, Mega Shopping Cart rattled wildly while our hero typed without a single pause!",
+      "Cleanup in Aisle 7! Mall-Walker Duck power-walked 10 laps before the toy store even unlocked its doors!",
+      "Food-Court Pretzel leaped out of the warm oven, dribbling cheddar dip across the shiny marble fountain!",
+      "Escalator Ghost floated past the arcade at 50% off, waving three glittery shopping bags and a frozen yogurt!",
+      "With one wobbly front wheel squeaking like a trumpet, Mega Shopping Cart chased us past the pretzel stand!",
+      "Flash sale on high-speed accuracy! Keep your fingers light and rhythmic as we sprint through the food court!",
+      "Wait a minute - did a duck wearing neon visors just challenge our champion to a race past the bookstore?",
+      "Between the sparkling arcade cabinets and giant indoor palm trees, our unstoppable typing streak soared higher!",
+      "Although the free-sample tray smelled like warm cinnamon rolls, our fearless runner kept typing at full throttle!",
+      "Zoom past the express checkout lane with ninety-eight percent accuracy and claim your shiny Hall of Fame stars!"
+    ]
   },
   {
     themeId: "forest",
@@ -285,7 +333,19 @@ export const BONUS_THEMES = [
         "Stomp-stomp! Grandpa Grizzly still has the fastest paws in the woods!"
       ]),
       defeatQuips: makeDefeatQuips("Grandpa Grizzly", "My honey jar slowed me down—good race, kiddo")
-    }
+    },
+    prompts: [
+      "Deep inside the enchanted forest, friendly squirrels cheered from mossy oak branches as the chase accelerated!",
+      "Acorn Squirrel buried 900 golden acorns before breakfast and promptly forgot which tree held his favorite snacks!",
+      "Bouncy Toadstool hopped across the sunlit fern trail, giggling wildly at his own terrible mushroom puns!",
+      "Watch out! Giggling Fox actually jumped over the lazy wooden log and started sprinting right behind us!",
+      "Grandpa Grizzly woke up from hibernation smelling blueberry pancakes and zoomed down the pine-needle path!",
+      "Beneath towering emerald branches and sparkling fireflies, steady typing rhythm carried our hero over the brook!",
+      "Even when three cheeky chipmunks tossed pinecones onto the trail, our nimble fingers never broke their flow!",
+      "Racing past the hollow oak tree, we smelled warm wildflower honey, crisp apple cider, and woodland adventure!",
+      "Keep your posture tall like a giant redwood and let every crisp keystroke echo across the misty valley!",
+      "With golden sunlight streaming through the leafy canopy, our escape artist blazed straight to the clearing!"
+    ]
   },
   {
     themeId: "space",
@@ -335,7 +395,19 @@ export const BONUS_THEMES = [
         "Can your fingers outrun a genuine shooting star?!"
       ]),
       defeatQuips: makeDefeatQuips("Admiral Comet", "You zipped right past my comet tail! Unbelievable")
-    }
+    },
+    prompts: [
+      "Aboard the starlit space station, zero-gravity kittens floated past glowing consoles while typing at 80 WPM!",
+      "Moon-Cheese Alien blinked all three wiggly antennae and politely asked which galaxy makes the best burgers!",
+      "Bleep-Bloop Bot calculated a 99.9% probability of a hilarious chase, then accidentally tripped over an asteroid!",
+      "Admiral Comet streaked through the observation deck, leaving a glittering stardust trail across Sector 12!",
+      "Zero-G Space Cat engaged purr-pulsion thrusters at 100%, chasing a floating laser dot right past the airlock!",
+      "Mission Control reports record-breaking finger velocity as our fearless astronaut rockets toward the escape pod!",
+      "Even in zero gravity, calm breathing and crisp home-row placement keep your accuracy locked onto the target!",
+      "Warning: 42 floating tuna sandwiches have escaped the space cafeteria and are drifting through Corridor B!",
+      "Past twinkling nebulae and humming warp reactors, every clean word boosted our starship past light speed!",
+      "Three, two, one - blast off! Outrun Admiral Comet and etch your name across the cosmic Hall of Fame!"
+    ]
   },
   {
     themeId: "pirate",
@@ -385,7 +457,19 @@ export const BONUS_THEMES = [
         "Hoist the main sail—full typing speed ahead!"
       ]),
       defeatQuips: makeDefeatQuips("Captain Pancake", "Shiver me syrup! You out-sailed the fastest pirate captain")
-    }
+    },
+    prompts: [
+      "Ahoy there! Captain Pancake sailed across the sunny harbor searching for the fastest keyboard champion alive!",
+      "Parrot Rascal squawked from the crow's nest, demanding 12 sea crackers and a double cheeseburger immediately!",
+      "Barrel Crab scuttled sideways down the wooden pier at 60 knots, snapping playfully at our hero's shoelaces!",
+      "Silly Swashbuckler swung from the rigging with a giant foam cutlass, laughing wildly over the splashing waves!",
+      "Hoist the main sail and keep both hands steady on deck - stormy WPM winds are blowing across Pirate Harbor!",
+      "Shiver me syrup! Captain Pancake consulted his maple-syrup compass and spotted our escape artist near Dock 7!",
+      "Racing past stacked treasure chests and coiled ropes, we typed cleanly without dropping a single gold doubloon!",
+      "Although three giggling seagulls tried to steal our map, sharp accuracy guided our ship straight through the cove!",
+      "Every crisp word sends salty sea spray flying as we out-sail the funniest pirate crew on the Seven Seas!",
+      "Full speed ahead, matey! Cross the harbor archway and claim a gleaming chest of Hall of Fame stars!"
+    ]
   },
   {
     themeId: "candy",
@@ -435,7 +519,19 @@ export const BONUS_THEMES = [
         "Sweetest, fastest boss in the Candy Kingdom! Show me your best WPM!"
       ]),
       defeatQuips: makeDefeatQuips("King Cupcake", "My cherry on top tumbled off at the finish line")
-    }
+    },
+    prompts: [
+      "Through the frosted gingerbread archway, rainbow sprinkles tumbled everywhere as our hero sprinted to victory!",
+      "Wiggly Gummy Worm stretched 18 feet down the peppermint hallway, bouncing joyfully over chocolate-chip tiles!",
+      "Marshmallow Knight lowered his crunchy pretzel lance and challenged our champion to a royal sugar-rush race!",
+      "Sprinkle Slime splashed across the lollipop plaza, leaving 10,000 colorful jimmies sparkling in his wake!",
+      "Behold King Cupcake! His towering vanilla-swirl crown wobbled wildly as he zoomed past the caramel bridge!",
+      "Watch out for the sticky butterscotch puddles - clean, steady keystrokes will keep your sneakers flying smoothly!",
+      "Wait a second! Did a marshmallow knight just offer us hot cocoa in the middle of a ninety-WPM chase?",
+      "Between giant waffle cones and glowing cotton-candy clouds, our typing accuracy stayed sweeter than frosting!",
+      "Even during a full-blown Candy Kingdom sugar rush, relaxed shoulders and crisp focus win every single race!",
+      "Dash past the peppermint gates and claim the sweetest victory stars in the entire Grand Hall of Fame!"
+    ]
   }
 ];
 
@@ -483,7 +579,7 @@ export function createBonusLevelDef(levelNumber, profileSeed) {
     palette: theme.palette,
     monsters: theme.monsters,
     boss: theme.boss,
-    prompts: BONUS_PROMPTS
+    prompts: Array.isArray(theme.prompts) && theme.prompts.length > 0 ? theme.prompts : BONUS_PROMPTS
   };
 }
 
