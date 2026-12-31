@@ -11,7 +11,7 @@ An 8-bit cutesy RPG maze exploration & typing-chase browser game! Explore proced
 ## Features
 
 - **Zero Backend, Minimal Dependencies**: Pure HTML5, CSS3, Vanilla ES Modules, Canvas/SVG 8-bit graphics, and Web Audio API synthesis. All profiles, quests, mazes, and Hall of Fame entries save locally in `localStorage`.
-- **8 Playable Animated Heroes** (4 featured + 4 bonus characters in the More Characters modal):
+- **14 Playable Animated Heroes** (4 featured + 10 bonus characters in the More Characters modal, each with 3×4 directional running/crawling sprite sheets):
   - **Erica** — Curly messy brown ponytail, navy tunic & sneakers
   - **Shelby** — Messy long blonde hair & tattered jean dress
   - **Rosie** — Blonde bob & bright orange dance leotard
@@ -20,6 +20,12 @@ An 8-bit cutesy RPG maze exploration & typing-chase browser game! Explore proced
   - **Yuna** — Little toddler with brown braided hair & yellow dress
   - **Thea** — Medium-length black hair & red princess dress
   - **Adelaide** — Chubby toddler with short black hair, ice-cream cone T-shirt & short shorts
+  - **Jacob** — Messy brown curly hair, black leather armor, big sword on back & checking his phone
+  - **Jennifer** — Curly high ponytail, cozy sweater & carrying a large red purse
+  - **Ava** — Sandy blonde mid-length hair in a chunky pastel mech suit
+  - **Tesca** — Little girl in a cozy oversized T-shirt
+  - **Boaz** — Little boy with sandy blonde hair carrying a red toy car
+  - **Leona** — Turbo-crawling baby with short blonde hair & giant fluffy diaper
 - **7 Themed Worlds (5 WPM → 40 WPM)**:
   1. **Nursery** (5–8 WPM) — Home row basics (`a s d f j k l ;`)
   2. **Elementary School** (10–14 WPM) — Home + Top row

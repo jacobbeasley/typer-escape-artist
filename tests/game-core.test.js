@@ -29,12 +29,16 @@ function createMemoryStorage() {
   };
 }
 
-test("heroes roster has 4 featured and 4 extra characters", () => {
-  assert.equal(HEROES.length, 8);
+test("heroes roster has 4 featured and 10 extra characters", () => {
+  assert.equal(HEROES.length, 14);
   assert.equal(FEATURED_HEROES.length, 4);
-  assert.equal(EXTRA_HEROES.length, 4);
+  assert.equal(EXTRA_HEROES.length, 10);
   const ids = new Set(HEROES.map((h) => h.id));
-  for (const expected of ["erica", "shelby", "rosie", "william", "june", "yuna", "thea", "adelaide"]) {
+  for (const expected of [
+    "erica", "shelby", "rosie", "william",
+    "june", "yuna", "thea", "adelaide",
+    "jacob", "jennifer", "ava", "tesca", "boaz", "leona"
+  ]) {
     assert.ok(ids.has(expected), `Missing hero ${expected}`);
   }
 });
