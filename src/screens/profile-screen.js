@@ -102,7 +102,7 @@ export function renderProfileScreen(rootEl, ctx) {
   function render() {
     state = ctx.getState();
     const sfxLabel = state.settings.sfxMuted ? "🔇 SFX" : "🔊 SFX";
-    const bgmLabel = state.settings.bgmEnabled ? "🎵 BGM: ON" : "🎵 BGM: OFF";
+    const bgmLabel = state.settings.bgmEnabled ? "🎵 BGM:ON" : "🎵 BGM:OFF";
     const activeHero = getHero(selectedHeroId);
 
     const profilesHtml = state.profiles

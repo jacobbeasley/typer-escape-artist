@@ -34,10 +34,10 @@ initPwa();
 window.addEventListener("pointerdown", () => gameAudio.unlock(), { once: true, passive: true });
 window.addEventListener("keydown", () => gameAudio.unlock(), { once: true, passive: true });
 
-// Preload all Nano Banana hero sheets, portraits & monster sprites
+// Preload all Nano Banana hero sheets, portraits, monster sprites & level tilesets
 preloadSprites([
   ...HEROES.flatMap((h) => [h.sprite, h.sheet].filter(Boolean)),
-  ...LEVELS.flatMap((l) => [l.boss?.sprite, ...l.monsters.map((m) => m.sprite)].filter(Boolean))
+  ...LEVELS.flatMap((l) => [l.tileset, l.boss?.sprite, ...l.monsters.map((m) => m.sprite)].filter(Boolean))
 ]);
 
 function mount(renderFn, ...args) {

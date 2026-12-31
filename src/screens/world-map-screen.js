@@ -28,7 +28,7 @@ export function renderWorldMapScreen(rootEl, ctx) {
     const hero = getHero(prof.heroId);
     const heartsStr = "❤️".repeat(Math.max(0, prof.hearts ?? MAX_HEARTS)) || "💔";
     const sfxLabel = state.settings.sfxMuted ? "🔇" : "🔊";
-    const bgmLabel = state.settings.bgmEnabled ? "🎵 ON" : "🎵 OFF";
+    const bgmLabel = state.settings.bgmEnabled ? "🎵ON" : "🎵OFF";
 
     const selLvl = LEVELS.find((l) => l.id === selectedId) || LEVELS[0];
     const selData = prof.levels[selLvl.id];

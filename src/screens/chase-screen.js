@@ -44,7 +44,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
     const prof = ctx.getActiveProfile();
     const heartsStr = "❤️".repeat(Math.max(0, prof.hearts ?? MAX_HEARTS)) || "💔";
     const sfxLabel = state.settings.sfxMuted ? "🔇" : "🔊";
-    const bgmLabel = state.settings.bgmEnabled ? "🎵 ON" : "🎵 OFF";
+    const bgmLabel = state.settings.bgmEnabled ? "🎵ON" : "🎵OFF";
 
     rootEl.innerHTML = `
       <div class="hud-bar">
@@ -524,7 +524,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
   });
   rootEl.querySelector("#btnChaseBgm")?.addEventListener("click", (e) => {
     const st = ctx.toggleBgm(monsterObj.isBoss ? "./assets/music/boss.mp3" : "./assets/music/chase.mp3");
-    e.currentTarget.textContent = st.settings.bgmEnabled ? "🎵 ON" : "🎵 OFF";
+    e.currentTarget.textContent = st.settings.bgmEnabled ? "🎵ON" : "🎵OFF";
   });
 
   renderPrompt();

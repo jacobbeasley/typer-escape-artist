@@ -4,7 +4,7 @@ import { gameAudio } from "../audio.js";
 import { drawHeroSprite, drawMonsterSprite, drawMazeTile, drawStarIcon } from "../sprites.js";
 import { findPath, isWalkable } from "../maze-gen.js";
 import { updateProfile, MAX_HEARTS } from "../storage.js";
-import { computeLevelStars } from "../typing-engine.js";
+import { computeLevelStars, computeEncounterWpm } from "../typing-engine.js";
 import { launchConfettiShower } from "../effects.js";
 
 function esc(s) {
@@ -115,7 +115,7 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     const cleared = clearedSet.size;
     const totalM = maze.monsters.length;
     const sfxLabel = state.settings.sfxMuted ? "🔇" : "🔊";
-    const bgmLabel = state.settings.bgmEnabled ? "🎵 ON" : "🎵 OFF";
+    const bgmLabel = state.settings.bgmEnabled ? "🎵ON" : "🎵OFF";
     const isTouch = typeof window !== "undefined" && (window.innerWidth <= 840 || "ontouchstart" in window);
     const showDpad = state.settings.showDpad === "on" || (state.settings.showDpad === "auto" && isTouch);
 
@@ -194,7 +194,7 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
   });
   rootEl.querySelector("#btnMazeBgm")?.addEventListener("click", (e) => {
     const st = ctx.toggleBgm(level.bgm);
-    e.currentTarget.textContent = st.settings.bgmEnabled ? "🎵 ON" : "🎵 OFF";
+    e.currentTarget.textContent = st.settings.bgmEnabled ? "🎵ON" : "🎵OFF";
   });
   rootEl.querySelector("#btnToggleDpad")?.addEventListener("click", () => {
     gameAudio.playClick();
@@ -319,7 +319,10 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
     persistPosition();
     gameAudio.playAlert();
 
-    const tpl = monsterObj.template;
+    // Progressive encounter difficulty: 1st encounter on this level is gentler (baseWpm), ramping up each escape!
+    const progressiveWpm = computeEncounterWpm(level, clearedSet.size, Boolean(monsterObj.isBoss));
+    const encounterMonster = { ...monsterObj, wpm: progressiveWpm };
+    const tpl = encounterMonster.template;
     const quip = tpl.quips[Math.floor(Math.random() * tpl.quips.length)];
     let revealed = 0;
 
@@ -331,8 +334,8 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
             <canvas id="dlgPortrait" class="dialogue-portrait" width="88" height="88"></canvas>
             <div style="flex:1;">
               <div class="dialogue-speaker">
-                ${monsterObj.isBoss ? "👑 BOSS: " : "👾 "}${esc(monsterObj.name)}
-                <span style="font-size:12px;color:var(--coral);">(${monsterObj.wpm} WPM)</span>
+                ${encounterMonster.isBoss ? "👑 BOSS: " : "👾 "}${esc(encounterMonster.name)}
+                <span style="font-size:12px;color:var(--coral);">(${encounterMonster.wpm} WPM)</span>
               </div>
               <div class="dialogue-text" id="dlgText"></div>
             </div>
@@ -373,7 +376,7 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
       window.removeEventListener("keydown", onDlgKey);
       modalRoot.innerHTML = "";
       gameAudio.playClick();
-      ctx.goChase(level.id, monsterObj, quip);
+      ctx.goChase(level.id, encounterMonster, quip);
     };
 
     const onDlgKey = (e) => {
@@ -620,7 +623,7 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
       for (let x = minX; x <= maxX; x++) {
         const tileType = maze.grid[y * maze.w + x];
         const propKind = propMap.has(`${x},${y}`) ? propMap.get(`${x},${y}`) : -1;
-        drawMazeTile(gctx, tileType, ox + x * TILE, oy + y * TILE, TILE, level.palette, x, y, propKind, t);
+        drawMazeTile(gctx, tileType, ox + x * TILE, oy + y * TILE, TILE, level.palette, x, y, propKind, t, level.tileset);
       }
     }
 

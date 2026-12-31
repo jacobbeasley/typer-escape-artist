@@ -87,6 +87,7 @@ function build() {
     "./assets/music/victory.mp3",
     ...HEROES.flatMap((h) => [h.sprite, h.sheet].filter(Boolean)),
     ...LEVELS.map((l) => l.bgm),
+    ...LEVELS.map((l) => l.tileset).filter(Boolean),
     ...LEVELS.flatMap((l) => [l.boss?.sprite, ...l.monsters.map((m) => m.sprite)].filter(Boolean))
   ];
   const missing = requiredAssets.filter((rel) => !fs.existsSync(path.join(DIST, rel.replace(/^\.\//, ""))));

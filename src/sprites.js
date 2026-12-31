@@ -180,10 +180,47 @@ function drawProceduralMonster(ctx, monster, size, time) {
 }
 
 /**
- * Draws a crisp 8-bit themed maze tile (floor, wall, exit door).
+ * Draws a crisp 8-bit themed maze tile using the level's bespoke 2x2 PNG tileset
+ * ([0,0] floor, [1,0] wall, [0,1] prop wall, [1,1] exit door), with procedural fallback.
  */
-export function drawMazeTile(ctx, tileType, px, py, tileSize, palette, x, y, propKind = -1, time = 0) {
+export function drawMazeTile(ctx, tileType, px, py, tileSize, palette, x, y, propKind = -1, time = 0, tilesetUrl = null) {
   const s = tileSize;
+  const tsImg = tilesetUrl ? loadSpriteImage(tilesetUrl) : null;
+  if (tsImg && tsImg.complete && tsImg.naturalWidth >= 64 && tsImg.naturalHeight >= 64) {
+    const tw = tsImg.naturalWidth / 2;
+    const th = tsImg.naturalHeight / 2;
+    ctx.imageSmoothingEnabled = false;
+    if (tileType === 1) {
+      // Wall or decorative prop wall
+      const sx = propKind >= 0 ? 0 : tw;
+      const sy = propKind >= 0 ? th : 0;
+      ctx.drawImage(tsImg, sx, sy, tw, th, px, py, s, s);
+      return;
+    }
+    if (tileType === 2) {
+      // Themed Exit Door with subtle golden glow pulse
+      ctx.drawImage(tsImg, tw, th, tw, th, px, py, s, s);
+      const pulse = 0.22 + Math.sin(time * 5) * 0.14;
+      ctx.fillStyle = `rgba(255, 217, 74, ${pulse.toFixed(2)})`;
+      ctx.fillRect(px, py, s, s);
+      ctx.fillStyle = "#1b2a4a";
+      ctx.fillRect(px + 6, py + s - 13, s - 12, 11);
+      ctx.fillStyle = "#ffd94a";
+      ctx.font = `bold ${Math.max(8, Math.floor(s * 0.2))}px ui-monospace, monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("EXIT", px + s / 2, py + s - 7);
+      return;
+    }
+    // Walkable floor
+    ctx.drawImage(tsImg, 0, 0, tw, th, px, py, s, s);
+    if ((x + y) % 2 === 1) {
+      ctx.fillStyle = "rgba(0,0,0,0.03)";
+      ctx.fillRect(px, py, s, s);
+    }
+    return;
+  }
+
   if (tileType === 1) {
     // Wall block (3D-ish top-down 8-bit RPG tile)
     const isAlt = (x + y) % 2 === 0;

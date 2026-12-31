@@ -55,6 +55,18 @@ export function computeMetrics(correctChars, errorCount, elapsedSec) {
   };
 }
 
+export function computeEncounterWpm(levelDef, encounterIndex, isBoss = false) {
+  const base = Math.max(1, Number(levelDef?.baseWpm) || 3);
+  const boss = Math.max(base, Number(levelDef?.bossWpm) || base + 3);
+  if (isBoss) return boss;
+  const regularTotal = Math.max(1, (Number(levelDef?.monsterCount) || 3) - 1);
+  const idx = Math.max(0, Math.min(regularTotal - 1, Number(encounterIndex) || 0));
+  if (regularTotal <= 1) return base;
+  // Ramp smoothly from baseWpm on encounter #1 up to just below bossWpm on the last regular monster
+  const topRegular = Math.max(base, boss - 1);
+  return Math.round(base + ((topRegular - base) * idx) / (regularTotal - 1));
+}
+
 export function computeLevelStars(clearedMonsters, totalMonsters, avgAcc) {
   if (totalMonsters <= 0) return 1;
   const ratio = clearedMonsters / totalMonsters;

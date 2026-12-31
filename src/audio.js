@@ -13,6 +13,7 @@ export class GameAudio {
     this.bgmEnabled = false;
     this.bgmAudio = null;
     this.currentBgmUrl = null;
+    this.activeBgmRawUrl = null;
     this.pulseTimer = null;
     this.beatFlip = false;
     this.lastStepAt = 0;
@@ -44,8 +45,10 @@ export class GameAudio {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (AudioCtx && !this.ctx) this.ctx = new AudioCtx();
     if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
-    if (this.bgmEnabled && this.currentBgmUrl && this.bgmAudio && this.bgmAudio.paused) {
-      this.bgmAudio.play().catch(() => {});
+    if (this.bgmEnabled && this.currentBgmUrl) {
+      if (!this.bgmAudio || this.bgmAudio.paused) {
+        this.playBgm(this.currentBgmUrl);
+      }
     }
   }
 
@@ -182,7 +185,7 @@ export class GameAudio {
     this.currentBgmUrl = url;
     if (!this.bgmEnabled || !url || typeof Audio === "undefined") return;
     const versioned = withAssetVersion(url);
-    if (this.bgmAudio && this.bgmAudio.dataset?.rawUrl === url) {
+    if (this.bgmAudio && this.activeBgmRawUrl === url) {
       if (this.bgmAudio.paused) this.bgmAudio.play().catch(() => {});
       return;
     }
@@ -190,9 +193,10 @@ export class GameAudio {
     try {
       const a = new Audio(versioned);
       a.loop = true;
-      a.volume = 0.28;
-      a.dataset = { rawUrl: url };
+      a.preload = "auto";
+      a.volume = 0.34;
       this.bgmAudio = a;
+      this.activeBgmRawUrl = url;
       a.play().catch(() => {});
     } catch {
       // ignore autoplay block until next gesture
@@ -201,6 +205,7 @@ export class GameAudio {
 
   stopBgm(clearUrl = true) {
     if (clearUrl) this.currentBgmUrl = null;
+    this.activeBgmRawUrl = null;
     if (this.bgmAudio) {
       try {
         this.bgmAudio.pause();

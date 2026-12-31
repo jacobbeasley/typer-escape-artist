@@ -126,15 +126,39 @@ def process_3x4_sheet(src_path: Path, sheet_dst: Path, portrait_dst: Path = None
     print(f"Sliced 3x4 sheet {src_path.name} -> {sheet_dst} ({out.size[0]}x{out.size[1]})")
 
 
+def process_2x2_tileset(src_path: Path, dst_path: Path, tile_size: int = 64):
+    """Normalizes a 2x2 Nano Banana tileset into a crisp (2*tile_size x 2*tile_size) PNG."""
+    img = Image.open(src_path).convert("RGBA")
+    w, h = img.size
+    out = Image.new("RGBA", (tile_size * 2, tile_size * 2), (0, 0, 0, 255))
+    hw, hh = w // 2, h // 2
+    for r in range(2):
+        for c in range(2):
+            # Inset 2% inside each quadrant to trim any faint seam lines
+            ix = max(1, int(hw * 0.02))
+            iy = max(1, int(hh * 0.02))
+            sub = img.crop((c * hw + ix, r * hh + iy, (c + 1) * hw - ix, (r + 1) * hh - iy))
+            tile = sub.resize((tile_size, tile_size), Image.Resampling.NEAREST)
+            out.paste(tile, (c * tile_size, r * tile_size))
+    dst_path.parent.mkdir(parents=True, exist_ok=True)
+    out.save(dst_path, "PNG")
+    print(f"Processed 2x2 tileset {src_path.name} -> {dst_path} ({out.size[0]}x{out.size[1]})")
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 3:
-        print("Usage: python process_sprites.py [--sheet] <src> <dst> [portrait_dst|size]")
+        print("Usage: python process_sprites.py [--sheet|--tileset] <src> <dst> [portrait_dst|size]")
         sys.exit(1)
     if sys.argv[1] == "--sheet":
         src = Path(sys.argv[2])
         dst = Path(sys.argv[3])
         portrait = Path(sys.argv[4]) if len(sys.argv) > 4 else None
         process_3x4_sheet(src, dst, portrait, 64)
+    elif sys.argv[1] == "--tileset":
+        src = Path(sys.argv[2])
+        dst = Path(sys.argv[3])
+        size = int(sys.argv[4]) if len(sys.argv) > 4 else 64
+        process_2x2_tileset(src, dst, size)
     else:
         size = int(sys.argv[3]) if len(sys.argv) > 3 else 64
         chroma_key_and_save(Path(sys.argv[1]), Path(sys.argv[2]), size)

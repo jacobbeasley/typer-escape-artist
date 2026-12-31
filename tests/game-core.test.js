@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { LEVELS } from "../src/data/levels.js";
 import { HEROES, FEATURED_HEROES, EXTRA_HEROES } from "../src/data/heroes.js";
 import { generateLevelMaze, bfsDistances, findPath } from "../src/maze-gen.js";
-import { computeRaceState, computeMetrics, resolveTargetKey, computeLevelStars } from "../src/typing-engine.js";
+import { computeRaceState, computeMetrics, resolveTargetKey, computeLevelStars, computeEncounterWpm } from "../src/typing-engine.js";
 import {
   createProfile,
   loadState,
@@ -74,6 +74,16 @@ test("typing chase math scales cleanly from 5 WPM to 40 WPM", () => {
   assert.equal(resolveTargetKey(" ").label, "Space");
   assert.equal(computeLevelStars(4, 4, 96), 3);
   assert.equal(computeLevelStars(1, 4, 90), 1);
+
+  // Progressive per-level encounter WPM starts gentle and ramps up to bossWpm
+  const nursery = LEVELS[0];
+  assert.equal(computeEncounterWpm(nursery, 0, false), 3);
+  assert.ok(computeEncounterWpm(nursery, 1, false) > 3);
+  assert.equal(computeEncounterWpm(nursery, 2, true), 6);
+
+  const vampire = LEVELS[6];
+  assert.equal(computeEncounterWpm(vampire, 0, false), 33);
+  assert.equal(computeEncounterWpm(vampire, 5, true), 40);
 });
 
 test("localStorage profiles, save/resume state, and Hall of Fame sorting", () => {
