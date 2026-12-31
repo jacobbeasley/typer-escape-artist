@@ -308,14 +308,69 @@ export function renderProfileScreen(rootEl, ctx) {
           ctx.refreshState();
           ctx.goWorldMap();
         } else if (action === "delete") {
-          gameAudio.playBack();
-          deleteProfile(id);
-          ctx.refreshState();
-          if (ctx.getState().profiles.length === 0) creating = true;
-          render();
+          gameAudio.playClick();
+          const targetProf = ctx.getState().profiles.find((p) => p.id === id);
+          if (targetProf) openDeleteConfirmModal(targetProf);
         }
       });
     });
+  }
+
+  function openDeleteConfirmModal(prof) {
+    const modalRoot = document.getElementById("modalRoot");
+    if (!modalRoot) return;
+    const hero = getHero(prof.heroId);
+    modalRoot.innerHTML = `
+      <div class="modal-backdrop" id="delConfirmBackdrop">
+        <div class="modal-card" style="max-width:440px;text-align:center;">
+          <h2 style="font-family:var(--font-mono);color:var(--coral);margin:0 0 8px;">🗑 DELETE PROFILE?</h2>
+          <img class="sprite-avatar" src="${assetUrl(hero.sprite)}" alt="${esc(hero.name)}" style="width:60px;height:60px;margin:4px auto 8px;" />
+          <p style="font-size:14px;margin:0 0 6px;">
+            Delete <strong>${esc(prof.name)}</strong> (${esc(hero.name)})?
+          </p>
+          <p style="font-size:12.5px;color:var(--ink-muted);margin:0 0 14px;">
+            This will remove their saved maze progress and <strong>★ ${prof.totalStars} Stars</strong> from this browser. (Hall of Fame records stay saved!)
+          </p>
+          <div class="modal-actions" style="justify-content:center;">
+            <button type="button" class="btn" id="btnCancelDel">Cancel</button>
+            <button type="button" class="btn btn-danger" id="btnConfirmDel">🗑 Yes, Delete</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const close = () => {
+      window.removeEventListener("keydown", onEsc);
+      modalRoot.innerHTML = "";
+    };
+    const onEsc = (e) => {
+      if (e.key === "Escape") {
+        gameAudio.playBack();
+        close();
+      }
+    };
+    window.addEventListener("keydown", onEsc);
+
+    const cancelBtn = modalRoot.querySelector("#btnCancelDel");
+    cancelBtn?.addEventListener("click", () => {
+      gameAudio.playBack();
+      close();
+    });
+    modalRoot.querySelector("#delConfirmBackdrop")?.addEventListener("click", (e) => {
+      if (e.target.id === "delConfirmBackdrop") {
+        gameAudio.playBack();
+        close();
+      }
+    });
+    modalRoot.querySelector("#btnConfirmDel")?.addEventListener("click", () => {
+      gameAudio.playBack();
+      close();
+      deleteProfile(prof.id);
+      ctx.refreshState();
+      if (ctx.getState().profiles.length === 0) creating = true;
+      render();
+    });
+    cancelBtn?.focus();
   }
 
   function openAllHeroesModal() {
