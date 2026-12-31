@@ -62,6 +62,14 @@ function build() {
     if (fs.existsSync(src)) fs.copyFileSync(src, path.join(DIST, file));
   }
 
+  // Stamp ?v=<version> onto EVERY relative ES module import inside dist/src/**/*.js so nested modules never serve stale cache!
+  const distJsFiles = walkFiles(path.join(DIST, "src")).filter((f) => f.endsWith(".js"));
+  for (const file of distJsFiles) {
+    let code = fs.readFileSync(file, "utf8");
+    code = code.replace(/(from\s+["'])(\.\.?\/[^"']+?\.js)(["'])/g, `$1$2?v=${version}$3`);
+    fs.writeFileSync(file, code, "utf8");
+  }
+
   // Stamp cache-busting version into index.html
   let html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   html = html.replace(/(href|src)="(\.\/(?:styles|src|favicon)[^"?]+)"/g, `$1="$2?v=${version}"`);
@@ -71,8 +79,8 @@ function build() {
   );
   fs.writeFileSync(path.join(DIST, "index.html"), html, "utf8");
 
-  // Build full offline PWA precache manifest (HTML, CSS, all JS modules, all sprites, tilesets & icons)
-  const jsFiles = walkFiles(path.join(DIST, "src")).map((f) => "./" + path.relative(DIST, f).replace(/\\/g, "/"));
+  // Build full offline PWA precache manifest (HTML, CSS, all versioned JS modules, all sprites, tilesets & icons)
+  const jsFiles = distJsFiles.map((f) => `./${path.relative(DIST, f).replace(/\\/g, "/")}?v=${version}`);
   const visualAssets = [
     "./assets/sprites/npcs/dad.png",
     "./assets/sprites/npcs/mom.png",
