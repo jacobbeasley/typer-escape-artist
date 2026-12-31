@@ -1171,7 +1171,7 @@ export const OPTIONAL_DRAGON_BOSS = {
   quips: [
     "RAWR! You found my secret lair! Outrun me for a BONUS STAR!",
     "Double-star challenge! My tiny wings are warmed up and BLAZING fast!",
-    "Sizzle-stomp! Think you can beat a dragon 5 to 10 WPM faster than this world?!",
+    "Sizzle-stomp! Think you can out-type a dragon faster than this whole world?!",
     "I'm guarding a shiny bonus star AND a plate of flame-grilled hamburgers!",
     "Whoa, a brave challenger wandered off the main path! Let's RACE!",
     "Puff-puff! My turbo marshmallow breath is set to EXTRA SPEEDY!",

@@ -58,8 +58,8 @@ export function computeMetrics(correctChars, errorCount, elapsedSec) {
 export function computeOptionalDragonWpm(levelDef) {
   const boss = Math.max(3, Number(levelDef?.bossWpm) || 6);
   const num = Math.max(1, Number(levelDef?.number) || 1);
-  // 5 WPM above Lv.1, scaling smoothly up to +10 WPM on Lv.6+
-  const extra = Math.min(10, Math.max(5, 4 + num));
+  // Kid-friendly +2 WPM on the first 5 levels, ramping to +5..10 WPM on Lv.6+
+  const extra = num <= 5 ? 2 : Math.min(10, 5 + (num - 6) * 2);
   return boss + extra;
 }
 

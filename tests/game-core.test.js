@@ -245,9 +245,13 @@ test("every level spawns an optional bonus dragon off the required maze path at 
       assert.ok(dragon, `Missing optional dragon in ${lvl.id} (seed ${seed})`);
       assert.equal(dragon.starReward, 2);
 
-      // Speed is strictly 5-10 WPM above current level's bossWpm
+      // Speed is +2 WPM on Lv.1-5 (kid-friendly) and +5..10 WPM on Lv.6+
       const diff = dragon.wpm - lvl.bossWpm;
-      assert.ok(diff >= 5 && diff <= 10, `Dragon WPM ${dragon.wpm} should be 5-10 above ${lvl.bossWpm} in ${lvl.id}`);
+      if (lvl.number <= 5) {
+        assert.equal(diff, 2, `Dragon WPM ${dragon.wpm} should be +2 above ${lvl.bossWpm} in ${lvl.id}`);
+      } else {
+        assert.ok(diff >= 5 && diff <= 10, `Dragon WPM ${dragon.wpm} should be 5-10 above ${lvl.bossWpm} in ${lvl.id}`);
+      }
       assert.equal(computeEncounterWpm(lvl, 0, true, true), computeOptionalDragonWpm(lvl));
 
       // Dragon is NOT on the shortest start -> exit path
