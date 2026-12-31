@@ -291,6 +291,14 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
     caughtState = Boolean(wasCaught);
     gameAudio.stopPulse();
 
+    // Unfocus & disable hidden text input so mobile soft keyboard hides immediately
+    mobileInput.blur();
+    mobileInput.disabled = true;
+    typingBox.blur();
+    if (document.activeElement && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
+
     const m = computeMetrics(cursor, errorCount, getElapsedSec());
     const modalRoot = document.getElementById("modalRoot");
 
@@ -355,7 +363,9 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
         }
       };
       window.addEventListener("keydown", onWinKey);
-      modalRoot.querySelector("#btnBackToMaze").addEventListener("click", goBack);
+      const backBtn = modalRoot.querySelector("#btnBackToMaze");
+      backBtn.addEventListener("click", goBack);
+      setTimeout(() => backBtn.focus(), 50);
     } else {
       // CAUGHT! Lose 1 Heart
       gameAudio.playCaught();
@@ -384,10 +394,12 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
             </div>
           </div>
         `;
-        modalRoot.querySelector("#btnGoHofCaught").addEventListener("click", () => {
+        const hofBtn = modalRoot.querySelector("#btnGoHofCaught");
+        hofBtn.addEventListener("click", () => {
           modalRoot.innerHTML = "";
           ctx.openHallOfFameEntryModal("caught", level);
         });
+        setTimeout(() => hofBtn.focus(), 50);
       } else {
         modalRoot.innerHTML = `
           <div class="modal-backdrop">
@@ -403,10 +415,12 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
             </div>
           </div>
         `;
-        modalRoot.querySelector("#btnRetryChase").addEventListener("click", () => {
+        const retryBtn = modalRoot.querySelector("#btnRetryChase");
+        retryBtn.addEventListener("click", () => {
           modalRoot.innerHTML = "";
           resetChase();
         });
+        setTimeout(() => retryBtn.focus(), 50);
         modalRoot.querySelector("#btnRetreatMaze").addEventListener("click", () => {
           modalRoot.innerHTML = "";
           // Step player back to start of maze so they don't immediately collide again
@@ -422,6 +436,16 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
     }
   }
 
+  function focusTypingInput() {
+    if (finished) return;
+    mobileInput.disabled = false;
+    try {
+      mobileInput.focus({ preventScroll: true });
+    } catch {
+      mobileInput.focus();
+    }
+  }
+
   function resetChase() {
     passage = prompts[Math.floor(Math.random() * prompts.length)];
     cursor = 0;
@@ -432,7 +456,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
     caughtState = false;
     lastErrorFlash = false;
     renderPrompt();
-    typingBox.focus();
+    focusTypingInput();
   }
 
   function handleTypedChar(ch) {
@@ -477,7 +501,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
 
   // Mobile hidden input support
   typingBox.addEventListener("click", () => {
-    mobileInput.focus();
+    focusTypingInput();
   });
   mobileInput.addEventListener("input", () => {
     const val = mobileInput.value;
@@ -504,7 +528,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
   });
 
   renderPrompt();
-  typingBox.focus();
+  focusTypingInput();
   rafId = requestAnimationFrame(drawChaseScene);
 
   return () => {
