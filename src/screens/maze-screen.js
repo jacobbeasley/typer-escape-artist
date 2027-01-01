@@ -387,7 +387,6 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
       pCtx.clearRect(0, 0, 88, 88);
       drawMonsterSprite(pCtx, tpl, 44, 78, 66, { time: ts / 1000, chasing: true });
       portraitRaf = requestAnimationFrame(animatePortrait);
-    gameTts.speak(`${encounterMonster.name} says: ${quip}`);
     };
     portraitRaf = requestAnimationFrame(animatePortrait);
     gameTts.speak(`${encounterMonster.name} says: ${quip}`);
@@ -412,14 +411,18 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
       ctx.goChase(level.id, encounterMonster, quip);
     };
 
+    const openedAt = performance.now();
     const onDlgKey = (e) => {
+      if (performance.now() - openedAt < 280) return;
       if (e.key === " " || e.key === "Enter") {
         e.preventDefault();
         launchChase();
       }
     };
     window.addEventListener("keydown", onDlgKey);
-    modalRoot.querySelector("#btnRunAway").addEventListener("click", launchChase);
+    const runBtn = modalRoot.querySelector("#btnRunAway");
+    runBtn.addEventListener("click", launchChase);
+    setTimeout(() => runBtn?.focus(), 60);
   }
 
   function triggerLevelExit() {

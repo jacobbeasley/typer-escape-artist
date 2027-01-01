@@ -1,5 +1,6 @@
 import { HEROES, FEATURED_HEROES, EXTRA_HEROES, getHero } from "../data/heroes.js";
 import { getLevel } from "../data/levels.js";
+import { resolveLevelDef } from "../data/bonus-themes.js";
 import { gameAudio } from "../audio.js";
 import { drawHeroSprite, drawMonsterSprite, assetUrl } from "../sprites.js";
 import { createProfile, deleteProfile, selectProfile, MAX_HEARTS } from "../storage.js";
@@ -110,7 +111,7 @@ export function renderProfileScreen(rootEl, ctx) {
     const profilesHtml = state.profiles
       .map((p) => {
         const hero = getHero(p.heroId);
-        const curLvl = getLevel(p.activeSession?.levelId || "nursery");
+        const curLvl = resolveLevelDef(p.activeSession?.levelId || "nursery", p.seed);
         const heartsStr = "❤️".repeat(Math.max(0, p.hearts ?? MAX_HEARTS)) || "💔";
         return `
           <div class="profile-card" data-profile-id="${esc(p.id)}">
