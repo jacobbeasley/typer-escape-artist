@@ -5,7 +5,7 @@ import { gameAudio } from "../audio.js";
 import { gameTts } from "../tts.js";
 import { drawHeroSprite, drawMonsterSprite, drawMazeTile, drawStarIcon } from "../sprites.js";
 import { findPath, isWalkable } from "../maze-gen.js";
-import { updateProfile, ensureBonusLevel, getOrHydrateMaze, MAX_HEARTS } from "../storage.js";
+import { updateProfile, updateSettings, ensureBonusLevel, getOrHydrateMaze, MAX_HEARTS } from "../storage.js";
 import { computeLevelStars, computeEncounterWpm } from "../typing-engine.js";
 import { launchConfettiShower } from "../effects.js";
 
@@ -223,7 +223,9 @@ export function renderMazeScreen(rootEl, ctx, levelId) {
   rootEl.querySelector("#btnToggleDpad")?.addEventListener("click", () => {
     gameAudio.playClick();
     const dpad = rootEl.querySelector("#touchDpad");
-    dpad?.classList.toggle("is-hidden");
+    const isHidden = dpad?.classList.toggle("is-hidden");
+    updateSettings({ showDpad: isHidden ? "off" : "on" });
+    ctx.refreshState();
   });
 
   // D-Pad pointer handlers

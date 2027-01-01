@@ -4,7 +4,7 @@ import { gameAudio } from "../audio.js";
 import { gameTts } from "../tts.js";
 import { drawHeroSprite, drawMonsterSprite, drawStarIcon } from "../sprites.js";
 import { computeRaceState, computeMetrics, renderKeyboardSvg } from "../typing-engine.js";
-import { updateProfile, getOrHydrateMaze, MAX_HEARTS } from "../storage.js";
+import { updateProfile, updateSettings, getOrHydrateMaze, MAX_HEARTS } from "../storage.js";
 import { launchFlyingStar, launchConfettiShower } from "../effects.js";
 
 function esc(s) {
@@ -525,6 +525,7 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
 
   function onKeyDown(e) {
     if (finished) return;
+    if (e.isComposing || e.key === "Process") return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === " " || e.key.length === 1) {
       e.preventDefault();
@@ -547,6 +548,8 @@ export function renderChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip)
   rootEl.querySelector("#btnToggleKb")?.addEventListener("click", () => {
     gameAudio.playClick();
     showKb = !showKb;
+    updateSettings({ showKeyboard: showKb });
+    ctx.refreshState();
     kbWrap.hidden = !showKb;
     kbWrap.classList.remove("auto-hide-mobile");
     if (showKb) renderPrompt();
